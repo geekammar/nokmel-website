@@ -1223,6 +1223,10 @@
     height: 13px;
   }
 
+  .merchantBody {
+    justify-content: flex-start;
+  }
+
   .merchantStatusSummary {
     gap: 5px;
     padding: 3px 5px;
@@ -1282,6 +1286,10 @@
   .merchantSecondaryTimelineRow {
     display: flex;
     justify-content: space-between;
+  }
+
+  .captions {
+    margin-top: 12px;
   }
 
   .disclosure {
