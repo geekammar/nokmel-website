@@ -1,6 +1,6 @@
 # CURRENT_STATE.md — Nokmel Website
 
-Last updated: W6 focused security/operational closure, 2026-11-27.
+Last updated: W6-C4 responsive UX refinement, 2026-11-28.
 
 Status: **W2-V merged/accepted. W6 focused closure on
 `feature/w6-launch-readiness` (Draft PR #12) from merged `main`
@@ -66,6 +66,31 @@ approval.**
   CMS/pricing/join semantics, approved social default, release identity,
   disabled integrations and immutable migrations `0000`–`0005` are preserved.
   No new commercial feature or redesign.
+
+## W6-C4 responsive UX refinement (draft)
+
+- **Scope:** Draft PR on `fix/w6-c4-responsive-production-ux` from approved
+  `main` `3538d3dec8c85061c65d09b3373529b90a6f24c3`. No merge, deploy, DNS,
+  environment, CMS content, pricing or database change.
+- **NKW-W6C4-001 NOT REPRODUCED.** A packaged local Production build with a
+  published CMS `showcase.visible=true` rendered the visual at 320–1440 px;
+  public rendering is server-side and has no viewport conditional. Hosted
+  Production remains Vercel-authentication-protected, so hosted markup was not
+  independently inspected. The historical text-only observation cannot be
+  reproduced or assigned a proven root cause; no speculative CMS repair was
+  made. CMS visibility remains owner-controlled.
+- **Mobile visual:** phone frame height reduced ~16–18% at 360/390 px and
+  ~15.9% at 320 px; merchant blank gap beneath the secondary order now ~2 px.
+  Desktop phone geometry remains effectively unchanged.
+- **Mobile rhythm:** Final CTA reduced 25%; shared footer reduced 29%; combined
+  dark region reduced 28% at 360/390 px. Footer keeps all navigation, legal,
+  rights and early-access content with 40 px mobile link targets and 44 px CTA
+  actions. Desktop layout/height preserved within ~5%.
+- **Verification:** lint, typecheck, unit 316/316, PostgreSQL integration
+  205/205 (disposable PostgreSQL 18), Playwright 131/131 on the packaged build,
+  dependency audit clean. Local HTTP/SEO matrix verified for all seven routes,
+  robots, empty sitemap and admin no-store/noindex; hosted SEO checks are
+  **NOT TESTED** behind Deployment Protection.
 
 ## Remaining external gates
 

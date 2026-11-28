@@ -10,14 +10,14 @@ export function EarlyAccessCallout({
   content: HomeContent['pricingTeaser'];
 }) {
   return (
-    <Section tone="surface" spacing="compact">
+    <Section tone="surface" spacing="compact" className="max-sm:!py-6">
       <Container>
-        <div className="rounded-card border border-border-subtle bg-page p-6 sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-10">
+        <div className="rounded-card border border-border-subtle bg-page p-5 sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-10">
           <div className="max-w-2xl">
             <h2 className="text-2xl font-bold sm:text-3xl">{content.title}</h2>
             <p className="mt-2 leading-relaxed text-text-secondary">{content.body}</p>
           </div>
-          <div className="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:mt-0 lg:shrink-0 lg:flex-col lg:items-end">
+          <div className="mt-4 flex flex-row flex-wrap items-center gap-3 lg:mt-0 lg:shrink-0 lg:flex-col lg:items-end">
             <Button href={content.primaryCta.href} size="lg">
               {content.primaryCta.label}
             </Button>

@@ -62,18 +62,22 @@ export function TelegramPreview({ demo }: { demo: DemoOrder }) {
 
         <div className={styles.tgIncomingRow}>
           <div className={styles.tgProductBubble}>
-            <ProductThumbnail className={styles.tgProductImage} />
-            <span className={styles.tgProductName} data-demo-field="product-name">
-              {demo.productName}
-            </span>
-            <span className={styles.tgProductMeta}>
-              <span className={styles.tgPrice} data-demo-field="unit-price">
-                {demo.formattedUnitPrice}
+            <div className={styles.tgProductRow} data-testid="tg-product-row">
+              <ProductThumbnail className={styles.tgProductImage} />
+              <span className={styles.tgProductInfo}>
+                <span className={styles.tgProductName} data-demo-field="product-name">
+                  {demo.productName}
+                </span>
+                <span className={styles.tgProductMeta}>
+                  <span className={styles.tgPrice} data-demo-field="unit-price">
+                    {demo.formattedUnitPrice}
+                  </span>
+                  <span className={styles.tgQuantity}>
+                    الكمية: <span data-demo-field="quantity">{demo.quantity}</span>
+                  </span>
+                </span>
               </span>
-              <span className={styles.tgQuantity}>
-                الكمية: <span data-demo-field="quantity">{demo.quantity}</span>
-              </span>
-            </span>
+            </div>
             <span className={styles.tgAddButton} data-demo-field="customer-action">
               أضف إلى السلة
             </span>

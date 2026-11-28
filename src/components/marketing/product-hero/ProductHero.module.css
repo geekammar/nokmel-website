@@ -210,3 +210,9 @@
     justify-content: center;
   }
 }
+
+@media (max-width: 639px) {
+  .grid {
+    gap: 1.5rem;
+  }
+}

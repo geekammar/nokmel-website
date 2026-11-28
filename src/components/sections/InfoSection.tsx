@@ -28,7 +28,7 @@ export function CapabilityList({ items }: { items: readonly CapabilityItem[] }) 
 
 export function StepsFlow({ steps }: { steps: readonly { title: string; body: string }[] }) {
   return (
-    <ol className="grid list-none gap-6 p-0 sm:grid-cols-3 sm:gap-4">
+    <ol className="grid list-none gap-4 p-0 sm:grid-cols-3 sm:gap-4">
       {steps.map((step, index) => (
         <li key={step.title} className="relative flex min-w-0 flex-col gap-2">
           <div className="flex items-center gap-3">
