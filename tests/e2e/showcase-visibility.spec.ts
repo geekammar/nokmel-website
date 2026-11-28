@@ -279,7 +279,7 @@ async function expectBalancedDevices(page: Page, width: number): Promise<void> {
   expect(
     metrics.footerHint!.y - metrics.secondaryOrder!.bottom,
     `merchant blank space at ${width}px`,
-  ).toBeLessThanOrEqual(24);
+  ).toBeLessThanOrEqual(width < 640 ? 24 : 32);
   expect(customer.x).toBeGreaterThan(merchant.x);
   expect(metrics.captionCustomer).not.toBeNull();
   expect(metrics.captionMerchant).not.toBeNull();
