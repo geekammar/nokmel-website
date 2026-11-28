@@ -11,7 +11,7 @@ function FooterLink({ href, label }: { href: string; label: string }) {
     <li>
       <Link
         href={href}
-        className="inline-flex min-h-control items-center text-sm text-text-secondary hover:text-text-primary"
+        className="inline-flex min-h-[2.5rem] items-center text-sm text-text-secondary hover:text-text-primary lg:min-h-control"
       >
         {label}
       </Link>
@@ -32,9 +32,9 @@ export async function Footer({
   const channels = publicSettingsChannels(result.settings);
   return (
     <footer data-theme="dark" className="border-t border-border-subtle bg-page text-text-primary">
-      <Container className="py-10 sm:py-12">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-[1.6fr_1fr_1fr] lg:gap-x-12">
-          <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
+      <Container className="py-5 sm:py-6 lg:py-10">
+        <div className="grid grid-cols-1 gap-y-4 sm:gap-y-5 lg:grid-cols-[1.6fr_1fr_1fr] lg:gap-x-12 lg:gap-y-8">
+          <div className="flex flex-col gap-2.5 lg:col-span-1">
             <Logo variant="dark-surface" size={36} withWordmark wordmarkLang="ar" />
             <p className="max-w-sm text-sm leading-relaxed text-text-secondary">
               {ar.footer.description}
@@ -42,14 +42,14 @@ export async function Footer({
             <p className="text-sm font-semibold text-brand-highlight">{ar.footer.tagline}</p>
           </div>
           <nav aria-label={ar.nav.footerExplore}>
-            <h2 className="text-sm font-bold">{ar.footer.exploreTitle}</h2>
-            <ul className="mt-2 flex list-none flex-col p-0">
+            <h2 className="sr-only text-sm font-bold lg:not-sr-only">{ar.footer.exploreTitle}</h2>
+            <ul className="mt-0 grid list-none grid-cols-2 gap-x-4 p-0 sm:grid-cols-3 lg:mt-2 lg:flex lg:flex-col">
               {ar.footer.explore.map((item) => (
                 <FooterLink key={item.href} {...item} />
               ))}
             </ul>
           </nav>
-          <nav aria-label={ar.footer.legalTitle}>
+          <nav aria-label={ar.footer.legalTitle} className="hidden lg:block">
             <h2 className="text-sm font-bold">{ar.footer.legalTitle}</h2>
             <ul className="mt-2 flex list-none flex-col p-0">
               {ar.footer.legal.map((item) => (
@@ -63,15 +63,15 @@ export async function Footer({
           <nav
             aria-label={ar.footer.contactTitle}
             data-testid="footer-contact"
-            className="mt-8 border-t border-border-subtle pt-5"
+            className="mt-4 border-t border-border-subtle pt-3 lg:mt-6 lg:pt-4"
           >
             <h2 className="text-sm font-bold">{ar.footer.contactTitle}</h2>
-            <ul className="mt-2 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 text-sm">
+            <ul className="mt-1.5 flex list-none flex-wrap gap-x-5 gap-y-0 p-0 text-sm">
               {channels.map((channel) => (
                 <li key={channel.type}>
                   <a
                     href={channel.href}
-                    className="inline-flex min-h-control items-center break-all text-text-secondary hover:text-text-primary"
+                    className="inline-flex min-h-[2.5rem] items-center break-all text-text-secondary hover:text-text-primary lg:min-h-control"
                     {...externalProps(channel.href)}
                   >
                     {channel.label}
@@ -82,11 +82,20 @@ export async function Footer({
           </nav>
         ) : null}
 
-        <div className="mt-8 flex flex-col gap-4 border-t border-border-subtle pt-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mt-5 flex flex-col gap-2 border-t border-border-subtle pt-4 lg:mt-8 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:pt-6">
           <AnalyticsPreferences available={analyticsAvailable} />
-          <p className="text-sm text-text-secondary">{ar.footer.rights}</p>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <nav aria-label={ar.footer.legalTitle} className="lg:hidden">
+              <ul className="flex list-none flex-wrap items-center gap-x-5 p-0">
+                {ar.footer.legal.map((item) => (
+                  <FooterLink key={item.href} {...item} />
+                ))}
+              </ul>
+            </nav>
+            <p className="text-sm text-text-secondary">{ar.footer.rights}</p>
+          </div>
         </div>
-        <p className="mt-4 text-xs leading-5 text-text-secondary">
+        <p className="mt-2 text-xs leading-5 text-text-secondary">
           {ar.footer.earlyAccessNote}
         </p>
       </Container>

@@ -542,3 +542,78 @@ test.describe('SEO additional', () => {
     expect(ogSite).toBe('Nokmel');
   });
 });
+
+test.describe('mobile footer and final CTA compaction', () => {
+  const exploreLinks = [
+    ['الرئيسية', '/'],
+    ['الميزات', '/features'],
+    ['الأسعار', '/pricing'],
+    ['اطلب الانضمام', '/join'],
+    ['تواصل معنا', '/contact'],
+  ] as const;
+  const legalLinks = [
+    ['سياسة الخصوصية', '/privacy'],
+    ['الشروط والأحكام', '/terms'],
+  ] as const;
+
+  for (const width of [360, 390]) {
+    test(`keeps all footer links and 44px CTA actions at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/');
+
+      const footer = page.locator('footer');
+      const explore = footer.getByRole('navigation', { name: 'روابط الاستكشاف' });
+      await expect(explore).toBeVisible();
+      for (const [label, href] of exploreLinks) {
+        await expect(explore.getByRole('link', { name: label })).toHaveAttribute('href', href);
+      }
+      for (const [label, href] of legalLinks) {
+        const link = footer.getByRole('link', { name: label });
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute('href', href);
+      }
+
+      const cta = page.getByTestId('final-cta-section');
+      const actions = page.getByTestId('final-cta-actions');
+      const actionLinks = actions.locator('a');
+      await expect(actionLinks).toHaveCount(2);
+      await expect(actionLinks.first()).toHaveAttribute('href', '/join');
+      await expect(actionLinks.nth(1)).toHaveAttribute('href', '/features');
+      for (let index = 0; index < 2; index += 1) {
+        const box = await actionLinks.nth(index).boundingBox();
+        expect(box).not.toBeNull();
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(box!.x).toBeGreaterThanOrEqual(-1);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+      }
+
+      const ctaBox = await cta.boundingBox();
+      expect(ctaBox).not.toBeNull();
+      expect(ctaBox!.width).toBeLessThanOrEqual(width + 1);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
+});
+
+test.describe('approved social metadata', () => {
+  for (const route of publicRoutes) {
+    test(`OG and Twitter card on ${route}`, async ({ page }) => {
+      await page.goto(route);
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+        'content',
+        'https://nokmel.tech/brand/social/nokmel-social-card-1200x630.png',
+      );
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+        'content',
+        'summary_large_image',
+      );
+      await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+        'content',
+        'https://nokmel.tech/brand/social/nokmel-social-card-1200x630.png',
+      );
+    });
+  }
+});

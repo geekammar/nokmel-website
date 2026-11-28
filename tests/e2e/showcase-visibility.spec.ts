@@ -220,6 +220,19 @@ async function expectBalancedDevices(page: Page, width: number): Promise<void> {
     const interactiveCount = visual.querySelectorAll(
       'button, a, input, select, textarea, [tabindex], [role="button"], [contenteditable="true"]',
     ).length;
+    const secondaryOrder = rect('[data-testid="merchant-secondary-order"]');
+    const footerHint = rect('[data-testid="merchant-footer-hint"]');
+    const clipped = Array.from(
+      visual.querySelectorAll<HTMLElement>('[data-demo-field]'),
+    )
+      .filter((element) => getComputedStyle(element).display !== 'none')
+      .filter(
+        (element) =>
+          element.clientWidth > 0 &&
+          (element.scrollWidth > element.clientWidth + 1 ||
+            element.scrollHeight > element.clientHeight + 1),
+      )
+      .map((element) => element.textContent?.trim() ?? '');
     return {
       customer,
       merchant,
@@ -235,6 +248,9 @@ async function expectBalancedDevices(page: Page, width: number): Promise<void> {
       composerPlaceholder,
       essential,
       interactiveCount,
+      secondaryOrder,
+      footerHint,
+      clipped,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   });
@@ -252,6 +268,18 @@ async function expectBalancedDevices(page: Page, width: number): Promise<void> {
   expect(Math.abs(customer.height - merchant.height)).toBeLessThanOrEqual(1.5);
   expect(Math.abs(customer.y - merchant.y)).toBeLessThanOrEqual(1.5);
   expect(Math.abs(customer.bottom - merchant.bottom)).toBeLessThanOrEqual(1.5);
+  if (width >= 360) {
+    expect(customer.height / customer.width, `phone ratio at ${width}px`).toBeLessThanOrEqual(
+      2.55,
+    );
+  }
+  expect(metrics.clipped, `clipped demo fields at ${width}px`).toEqual([]);
+  expect(metrics.secondaryOrder).not.toBeNull();
+  expect(metrics.footerHint).not.toBeNull();
+  expect(
+    metrics.footerHint!.y - metrics.secondaryOrder!.bottom,
+    `merchant blank space at ${width}px`,
+  ).toBeLessThanOrEqual(24);
   expect(customer.x).toBeGreaterThan(merchant.x);
   expect(metrics.captionCustomer).not.toBeNull();
   expect(metrics.captionMerchant).not.toBeNull();
@@ -485,5 +513,74 @@ test('owner controls the static product visual with draft isolation and publicat
     await expectNoPublicVisual(visitor);
   } finally {
     await anonymous.close();
+  }
+});
+
+test('long draft CTA content wraps without breaking mobile layout and stays unpublished', async ({
+  browser,
+  page,
+}) => {
+  test.skip(!enabled, 'Showcase visibility e2e requires the disposable CMS database fixture');
+  test.slow();
+  const longTitle = 'جاهز تخلّي بزنسك يكمل مع فريقك وعملائك في كل مكان؟';
+  const longBody =
+    'سجّل اهتمامك بالانضمام المبكر، وسنراجع طلبك للتواصل معك بشأن الخطوة التالية. يمكن أن يمتد هذا النص ليشرح الفكرة بهدوء ووضوح دون أن يدفع الأزرار خارج الشاشة أو يقطع أي كلمة من المحتوى المعتمد.';
+
+  await signIn(page);
+  await page.goto('/admin/content/home');
+  await expect(page.getByTestId('content-editor')).toBeVisible();
+  await page.locator('[data-field="finalCta.title"]').fill(longTitle);
+  await page.locator('[data-field="finalCta.body"]').fill(longBody);
+  await page.getByTestId('save-draft').click();
+  await expect(page.getByText(SAVE_SUCCESS)).toBeVisible();
+
+  const preview = await page.context().newPage();
+  try {
+    await preview.setViewportSize({ width: 360, height: 800 });
+    await preview.goto('/admin/content/home/preview');
+    await expect(preview.getByTestId('preview-banner')).toBeVisible();
+    const cta = preview.getByTestId('final-cta-section');
+    await expect(cta).toContainText(longTitle);
+    await expect(cta).toContainText(longBody);
+
+    const geometry = await cta.evaluate((section) => {
+      const actions = section.querySelector('[data-testid="final-cta-actions"]') as HTMLElement;
+      const links = Array.from(actions.querySelectorAll('a')).map((link) => {
+        const box = link.getBoundingClientRect();
+        return { href: link.getAttribute('href'), height: box.height, left: box.left, right: box.right };
+      });
+      const box = section.getBoundingClientRect();
+      return {
+        links,
+        section: { left: box.left, right: box.right },
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(geometry.overflow).toBeLessThanOrEqual(1);
+    expect(geometry.section.left).toBeGreaterThanOrEqual(-1);
+    expect(geometry.section.right).toBeLessThanOrEqual(360 + 1);
+    expect(geometry.links.map((link) => link.href)).toEqual(['/join', '/features']);
+    for (const link of geometry.links) {
+      expect(link.height).toBeGreaterThanOrEqual(44);
+      expect(link.left).toBeGreaterThanOrEqual(-1);
+      expect(link.right).toBeLessThanOrEqual(360 + 1);
+    }
+
+    const anonymous = await browser.newPage();
+    try {
+      await anonymous.setViewportSize({ width: 390, height: 844 });
+      await anonymous.goto('/');
+      const publicCta = anonymous.getByTestId('final-cta-section');
+      await expect(publicCta).toContainText('جاهز تخلّي بزنسك يكمل؟');
+      await expect(publicCta).not.toContainText(longTitle);
+    } finally {
+      await anonymous.close();
+    }
+  } finally {
+    await preview.close();
+    await page.getByTestId('discard-draft').click();
+    await expect(page.getByTestId('confirm-discard')).toBeVisible();
+    await page.getByTestId('confirm-discard').click();
+    await expect(page.getByText(DISCARD_SUCCESS)).toBeVisible();
   }
 });

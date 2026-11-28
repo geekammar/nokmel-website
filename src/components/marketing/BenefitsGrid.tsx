@@ -41,24 +41,28 @@ export function BenefitsGrid({
   const items = content.items.filter((item) => item.status === 'direction').slice(0, 4);
 
   return (
-    <Section tone="surface" spacing="compact" className="!pt-12 sm:!pt-12 lg:!pt-14">
+    <Section
+      tone="surface"
+      spacing="compact"
+      className="max-sm:!pb-8 !pt-8 sm:!pt-10 lg:!pt-14"
+    >
       <Container>
         <div className="flex max-w-2xl flex-col gap-2">
           <h2 className="text-2xl font-bold sm:text-3xl">{content.title}</h2>
           <p className="leading-relaxed text-text-secondary">{content.lead}</p>
         </div>
 
-        <ul className="mt-7 grid list-none grid-cols-1 gap-3 p-0 min-[380px]:grid-cols-2 sm:gap-4 lg:mt-9 lg:grid-cols-4">
+        <ul className="mt-6 grid list-none grid-cols-1 gap-3 p-0 min-[360px]:grid-cols-2 sm:gap-4 lg:mt-9 lg:grid-cols-4">
           {items.map((item, index) => (
             <li
               key={item.title}
               data-testid="benefit-card"
-              className="flex flex-col rounded-card border border-border-subtle bg-page p-5 transition-[border-color,box-shadow] duration-150 lg:hover:border-action-secondary lg:hover:shadow-[0_14px_34px_-30px_rgba(25,43,80,0.6)]"
+              className="flex flex-col rounded-card border border-border-subtle bg-page p-4 transition-[border-color,box-shadow] duration-150 lg:p-5 lg:hover:border-action-secondary lg:hover:shadow-[0_14px_34px_-30px_rgba(25,43,80,0.6)]"
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-control bg-surface text-action-secondary">
                 <span className="block h-6 w-6">{benefitIcons[index] ?? benefitIcons[0]}</span>
               </span>
-              <h3 className="mt-4 text-base font-bold leading-snug">{item.title}</h3>
+              <h3 className="mt-3 text-base font-bold leading-snug">{item.title}</h3>
               <p className="mt-1.5 text-sm leading-6 text-text-secondary">{item.body}</p>
             </li>
           ))}

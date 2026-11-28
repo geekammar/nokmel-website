@@ -43,19 +43,26 @@ export function CtaBand({
   secondary?: CtaLink;
 }) {
   return (
-    <Section tone="dark" spacing="compact">
-      <Container className="flex flex-col items-start gap-5">
+    <Section
+      data-testid="final-cta-section"
+      tone="dark"
+      spacing="compact"
+      className="!bg-surface max-sm:!py-5"
+    >
+      <Container className="flex flex-col items-start gap-3 sm:gap-5">
         <span aria-hidden="true" className="h-0.5 w-10 bg-brand-highlight" />
-        <h2 className="max-w-2xl text-2xl font-bold sm:text-3xl">{title}</h2>
-        <p className="max-w-2xl leading-relaxed text-text-secondary">{body}</p>
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-col gap-2 sm:gap-3">
+          <h2 className="max-w-2xl text-2xl font-bold sm:text-3xl">{title}</h2>
+          <p className="max-w-2xl leading-relaxed text-text-secondary">{body}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4" data-testid="final-cta-actions">
           <Button href={primary.href} size="lg">
             {primary.label}
           </Button>
           {secondary ? (
             <a
               href={secondary.href}
-              className="font-medium text-brand-highlight underline underline-offset-4 hover:underline"
+              className="inline-flex min-h-control items-center font-medium text-brand-highlight underline underline-offset-4 hover:underline"
             >
               {secondary.label}
             </a>
