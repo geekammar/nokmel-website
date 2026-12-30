@@ -8,7 +8,8 @@ describe('trust pages', () => {
     it(`renders bilingual guidance and an honest missing-contact state for ${content.path}`, () => {
       const html = renderToStaticMarkup(<TrustPageView content={content} contactEmail={null} />);
       expect(html).toContain(content.ar.title);
-      expect(html).toContain(content.en.title);
+      // React escapes ampersands in rendered HTML; test the actual encoded heading.
+      expect(html).toContain(content.en.title.replaceAll('&', '&amp;'));
       expect(html).toContain('lang="en"');
       expect(html).toContain('dir="ltr"');
       expect(html).toContain('href="/contact"');
