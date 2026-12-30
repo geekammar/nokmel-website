@@ -32,6 +32,8 @@ export const ar = {
     legal: [
       { href: '/privacy', label: 'سياسة الخصوصية' },
       { href: '/terms', label: 'الشروط والأحكام' },
+      { href: '/data-deletion', label: 'حذف البيانات' },
+      { href: '/security', label: 'الأمان والثقة' },
     ],
     tagline: 'خلي بزنسك يكمل.',
     contactTitle: 'تواصل معنا',
