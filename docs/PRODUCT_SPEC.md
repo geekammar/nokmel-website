@@ -112,3 +112,7 @@ Live demo, demo management, media library dashboard, security & activity dashboa
 - ~~Choice of authentication library and external analytics provider~~ — **RESOLVED**: Better Auth 1.7.28 (W3.1) and Google Analytics 4 (W5).
 - ~~W2-S social-sharing candidate visual approval~~ — **RESOLVED 2026-11-27**: the owner approved `social-card-1200x630` as the code-controlled default social image (W6-A01). Explicit published CMS image selections still override it.
 - Final W6 privacy/consent/retention approval for the analytics provider and owner notifications.
+
+## Legal & Trust review [PROPOSED — owner/lead release gate]
+
+Add public, bilingual draft guidance at `/data-deletion` and `/security`, linked from the existing shared footer, and expand existing privacy/terms source drafts without changing published CMS revisions. Retain existing owner Content & SEO editor and Settings contact fields. No new role, CMS page builder, migration, analytics event, data deletion API, or commerce integration. See [LEGAL_TRUST_01](LEGAL_TRUST_01.md) for mandatory operational and legal review before publication or Meta submission.
