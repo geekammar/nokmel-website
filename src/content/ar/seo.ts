@@ -40,4 +40,6 @@ export const SEO_PAGE_DEFAULTS: Record<CmsPageKey, SeoPageDefaults> = {
     title: 'الشروط والأحكام — نكمّل',
     description: legal.terms.intro,
   },
+  'data-deletion': { title: 'حذف البيانات — نكمّل', description: 'إرشادات طلب حذف البيانات المرتبطة بنكمّل.' },
+  security: { title: 'الأمان والثقة — نكمّل', description: 'مبادئ الاستخدام الآمن والإبلاغ عن مشكلة أمنية.' },
 };

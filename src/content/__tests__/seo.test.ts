@@ -202,7 +202,7 @@ describe('public metadata from validated SEO', () => {
       expect(metadata.title).toEqual({ absolute: SEO_PAGE_DEFAULTS[pageKey].title });
       expect(metadata.description).toBe(SEO_PAGE_DEFAULTS[pageKey].description);
       expect(metadata.alternates?.canonical).toBe(page.path);
-      expect(metadata.robots).toEqual(PRE_LAUNCH ? { index: false, follow: false } : { index: true, follow: true });
+      expect(metadata.robots).toEqual(PRE_LAUNCH || pageKey === 'data-deletion' || pageKey === 'security' ? { index: false, follow: false } : { index: true, follow: true });
       expect(metadata.openGraph?.url).toBe(`${siteUrl}${page.path === '/' ? '' : page.path}`);
       expect(metadata.openGraph?.images).toEqual([
         expect.objectContaining({

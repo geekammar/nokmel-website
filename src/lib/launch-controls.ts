@@ -61,7 +61,7 @@ export function buildRobotsPolicy(indexing: boolean): MetadataRoute.Robots {
 
 export function buildSitemapEntries(indexing: boolean): MetadataRoute.Sitemap {
   if (!indexing) return [];
-  return CMS_PAGE_KEYS.map((pageKey) => {
+  return CMS_PAGE_KEYS.filter((key) => key !== 'data-deletion' && key !== 'security').map((pageKey) => {
     const page = getPageDefinition(pageKey);
     return {
       url: `${siteUrl}${page.path === '/' ? '' : page.path}`,

@@ -93,7 +93,7 @@ export function pageMetadata({
 
 export function pageMetadataForSeo(pageKey: CmsPageKey, seo: EffectiveSeo): Metadata {
   const page = getPageDefinition(pageKey);
-  return pageMetadata({
+  const metadata = pageMetadata({
     title: seo.title,
     description: seo.description,
     path: page.path,
@@ -101,4 +101,8 @@ export function pageMetadataForSeo(pageKey: CmsPageKey, seo: EffectiveSeo): Meta
     socialDescription: seo.socialDescription,
     socialImage: seo.socialImageId,
   });
+  // Keep the two trust routes out of indexing until a separate release decision.
+  return pageKey === 'data-deletion' || pageKey === 'security'
+    ? { ...metadata, robots: { index: false, follow: false } }
+    : metadata;
 }

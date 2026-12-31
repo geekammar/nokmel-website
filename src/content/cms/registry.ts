@@ -5,6 +5,9 @@ import { home, homeContentSchema, type HomeContent } from '@/content/ar/home';
 import { join, joinContentSchema, type JoinContent } from '@/content/ar/join';
 import { legal, legalContentSchema, type LegalContent } from '@/content/ar/legal';
 import { pricing, pricingContentSchema, type PricingContent } from '@/content/ar/pricing';
+import { englishLegal } from '@/content/en/legal';
+import { deletionContent, securityContent, type TrustContent } from '@/content/trust';
+import { defaultLegalPublication, legalPublicationSchema, type LegalPublication } from '@/content/legal-publication';
 import { CmsValidationError } from '@/lib/cms/errors';
 
 /**
@@ -35,6 +38,8 @@ export const CMS_PAGE_KEYS = [
   'contact',
   'privacy',
   'terms',
+  'data-deletion',
+  'security',
 ] as const;
 export type CmsPageKey = (typeof CMS_PAGE_KEYS)[number];
 
@@ -138,7 +143,9 @@ export type PublicPagePath =
   | '/join'
   | '/contact'
   | '/privacy'
-  | '/terms';
+  | '/terms'
+  | '/data-deletion'
+  | '/security';
 
 export type SectionPayload = Record<string, unknown>;
 export type SectionPayloadMap = Record<string, SectionPayload>;
@@ -153,7 +160,11 @@ export type CmsFaqItem = {
 export type LegalPageContent = {
   draftStatus: LegalContent['draftStatus'];
   page: LegalContent['privacy'];
+  en: LegalContent['privacy'];
+  publication: LegalPublication;
 };
+
+export type ManagedTrustContent = TrustContent & { publication: LegalPublication };
 
 export type CmsPageContent = {
   home: HomeContent;
@@ -163,6 +174,8 @@ export type CmsPageContent = {
   contact: ContactContent;
   privacy: LegalPageContent;
   terms: LegalPageContent;
+  'data-deletion': ManagedTrustContent;
+  security: ManagedTrustContent;
 };
 
 const text = (
@@ -211,6 +224,33 @@ const ctaLabel = (key: string, label: string): TextFieldDescriptor =>
   text(key, label, CMS_TEXT_LIMITS.ctaLabel);
 
 const itemLabel = (prefix: string) => (index: number) => `${prefix} ${index + 1}`;
+
+export const LEGAL_PAGE_KEYS = ['privacy', 'terms', 'data-deletion', 'security'] as const;
+
+function legalLanguageSection(key: string, label: string, length: number): SectionDefinition {
+  return {
+    key, label,
+    fields: [
+      text('title', 'عنوان الصفحة', CMS_TEXT_LIMITS.short),
+      text('intro', 'المقدمة', CMS_TEXT_LIMITS.long, { multiline: true }),
+      list('sections', 'الأقسام القانونية', itemLabel('القسم'), length, [
+        text('heading', 'العنوان', CMS_TEXT_LIMITS.medium),
+        text('body', 'النص', CMS_TEXT_LIMITS.legal, { multiline: true }),
+      ]),
+    ],
+  };
+}
+
+const legalPublicationSection: SectionDefinition = {
+  key: 'publication',
+  label: 'اعتماد السياسة وتاريخ السريان',
+  description: 'لا تعتمد النص قبل مراجعته باللغتين والتحقق من الجهة المسؤولة وقناة التواصل وإجراءات الخصوصية الفعلية. لا تعني هذه الخطوة اعتماد Meta.',
+  fields: [
+    booleanField('approved', 'حالة الاعتماد', { trueLabel: 'معتمدة للنشر دون تنبيه المسودة', falseLabel: 'مسودة — يظهر التنبيه', help: 'لن يغيّر حفظ المسودة الصفحة العامة؛ راجع ثم انشر صراحةً.' }),
+    text('effectiveDate', 'تاريخ السريان (YYYY-MM-DD)', 30),
+    text('responsibleParty', 'الجهة المسؤولة (الاسم القانوني المنشور)', CMS_TEXT_LIMITS.medium),
+  ],
+};
 
 export const CMS_PAGES: readonly PageDefinition[] = [
   {
@@ -492,41 +532,29 @@ export const CMS_PAGES: readonly PageDefinition[] = [
     key: 'privacy',
     label: 'سياسة الخصوصية',
     path: '/privacy',
-    description: 'مسودة قانونية أولية. تنبيه المسودة وسياسة ما قبل الإطلاق يبقيان في الكود.',
-    sections: [
-      {
-        key: 'legal',
-        label: 'نص سياسة الخصوصية',
-        fields: [
-          text('title', 'عنوان الصفحة', CMS_TEXT_LIMITS.short),
-          text('intro', 'المقدمة', CMS_TEXT_LIMITS.long, { multiline: true }),
-          list('sections', 'الأقسام القانونية', itemLabel('القسم'), 6, [
-            text('heading', 'العنوان', CMS_TEXT_LIMITS.medium),
-            text('body', 'النص', CMS_TEXT_LIMITS.legal, { multiline: true }),
-          ]),
-        ],
-      },
-    ],
+    description: 'النسخة العربية والإنجليزية واعتماد النص.',
+    sections: [legalLanguageSection('legal', 'العربية', 6), legalLanguageSection('en', 'الإنجليزية', 6), legalPublicationSection],
   },
   {
     key: 'terms',
     label: 'الشروط والأحكام',
     path: '/terms',
-    description: 'مسودة قانونية أولية. تنبيه المسودة وسياسة ما قبل الإطلاق يبقيان في الكود.',
-    sections: [
-      {
-        key: 'legal',
-        label: 'نص الشروط والأحكام',
-        fields: [
-          text('title', 'عنوان الصفحة', CMS_TEXT_LIMITS.short),
-          text('intro', 'المقدمة', CMS_TEXT_LIMITS.long, { multiline: true }),
-          list('sections', 'الأقسام القانونية', itemLabel('القسم'), 6, [
-            text('heading', 'العنوان', CMS_TEXT_LIMITS.medium),
-            text('body', 'النص', CMS_TEXT_LIMITS.legal, { multiline: true }),
-          ]),
-        ],
-      },
-    ],
+    description: 'النسخة العربية والإنجليزية واعتماد النص.',
+    sections: [legalLanguageSection('legal', 'العربية', 6), legalLanguageSection('en', 'الإنجليزية', 6), legalPublicationSection],
+  },
+  {
+    key: 'data-deletion',
+    label: 'حذف البيانات',
+    path: '/data-deletion',
+    description: 'تعليمات طلب حذف البيانات؛ لا تنفّذ هذه الصفحة الحذف.',
+    sections: [legalLanguageSection('ar', 'العربية', 3), legalLanguageSection('en', 'الإنجليزية', 3), legalPublicationSection],
+  },
+  {
+    key: 'security',
+    label: 'الأمان والثقة',
+    path: '/security',
+    description: 'مبادئ الأمان والإبلاغ عن المشكلات.',
+    sections: [legalLanguageSection('ar', 'العربية', 3), legalLanguageSection('en', 'الإنجليزية', 3), legalPublicationSection],
   },
 ] as const;
 
@@ -613,9 +641,13 @@ function sectionDefaults(pageKey: CmsPageKey): SectionPayloadMap {
         joinSuggestion: contact.joinSuggestion,
       };
     case 'privacy':
-      return { legal: legal.privacy };
+      return { legal: legal.privacy, en: englishLegal.privacy, publication: defaultLegalPublication };
     case 'terms':
-      return { legal: legal.terms };
+      return { legal: legal.terms, en: englishLegal.terms, publication: defaultLegalPublication };
+    case 'data-deletion':
+      return { ar: deletionContent.ar, en: deletionContent.en, publication: defaultLegalPublication };
+    case 'security':
+      return { ar: securityContent.ar, en: securityContent.en, publication: defaultLegalPublication };
   }
 }
 
@@ -868,7 +900,19 @@ export function extractPageValues(
   }
   if (pageKey === 'privacy' || pageKey === 'terms') {
     const legalContent = content as LegalPageContent;
-    return { legal: extractSectionValues(pageKey, 'legal', legalContent.page) };
+    return {
+      legal: extractSectionValues(pageKey, 'legal', legalContent.page),
+      en: extractSectionValues(pageKey, 'en', legalContent.en),
+      publication: extractSectionValues(pageKey, 'publication', legalContent.publication),
+    };
+  }
+  if (pageKey === 'data-deletion' || pageKey === 'security') {
+    const trust = content as ManagedTrustContent;
+    return {
+      ar: extractSectionValues(pageKey, 'ar', trust.ar),
+      en: extractSectionValues(pageKey, 'en', trust.en),
+      publication: extractSectionValues(pageKey, 'publication', trust.publication),
+    };
   }
   if (pageKey === 'join') {
     const joinContent = content as JoinContent;
@@ -1086,6 +1130,20 @@ export function composePageContent(
       content = {
         draftStatus: legal.draftStatus,
         page: sectionSchema.parse(merged.legal),
+        en: sectionSchema.parse(merged.en),
+        publication: legalPublicationSchema.parse(merged.publication),
+      };
+      break;
+    }
+    case 'data-deletion':
+    case 'security': {
+      const base = pageKey === 'data-deletion' ? deletionContent : securityContent;
+      const sectionSchema = legalContentSchema.shape.privacy;
+      content = {
+        ...base,
+        ar: sectionSchema.parse(merged.ar),
+        en: sectionSchema.parse(merged.en),
+        publication: legalPublicationSchema.parse(merged.publication),
       };
       break;
     }

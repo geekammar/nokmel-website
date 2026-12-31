@@ -116,3 +116,8 @@ Live demo, demo management, media library dashboard, security & activity dashboa
 ## Legal & Trust review [PROPOSED — owner/lead release gate]
 
 Add public, bilingual draft guidance at `/data-deletion` and `/security`, linked from the existing shared footer, and expand existing privacy/terms source drafts without changing published CMS revisions. Retain existing owner Content & SEO editor and Settings contact fields. No new role, CMS page builder, migration, analytics event, data deletion API, or commerce integration. See [LEGAL_TRUST_01](LEGAL_TRUST_01.md) for mandatory operational and legal review before publication or Meta submission.
+
+
+## Legal & Trust management follow-up (owner approved scope)
+
+Extend the existing owner Content & SEO editor to group the four legal pages, with bilingual text, editable publication approval, effective date and responsible-party details, using existing transactional draft/preview/publish and optimistic revisions. Missing approval defaults to draft; existing published Arabic overrides remain intact. Public contact is configured through existing Settings (owner specified `support@nokmel.tech`; delivery and monitoring not independently verified). Preserve legal notices until the owner explicitly approves accurate reviewed text, date, responsible party and operational readiness; do not represent this as Meta approval. Preserve noindex and no tracking on trust pages, all launch flags, admin authorization, and commerce isolation. Full immutable publication history and rollback require a separate reviewed data migration and are not included in this first CMS increment.

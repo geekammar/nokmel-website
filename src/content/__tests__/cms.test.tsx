@@ -39,6 +39,8 @@ describe('CMS content registry', () => {
       'contact',
       'privacy',
       'terms',
+      'data-deletion',
+      'security',
     ]);
     for (const pageKey of CMS_PAGE_KEYS) {
       expect(assertCmsPageKey(pageKey)).toBe(pageKey);
