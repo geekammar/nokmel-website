@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { LegalPublicationDetails } from './LegalPublicationDetails';
 import { PageHero } from '@/components/sections/Hero';
 import { Container } from '@/components/ui/Container';
 import { Section } from '@/components/ui/Section';
@@ -7,9 +9,11 @@ import type { LegalPageContent } from '@/content/cms/registry';
 export function LegalPageView({
   content,
   intakeEnabled = false,
+  contactEmail = null,
 }: {
   content: LegalPageContent;
   intakeEnabled?: boolean;
+  contactEmail?: string | null;
 }) {
   return (
     <>
@@ -17,7 +21,7 @@ export function LegalPageView({
 
       <Section spacing="compact">
         <Container className="flex max-w-2xl flex-col gap-7">
-          <p
+          {content.publication.approved ? <LegalPublicationDetails publication={content.publication} /> : <p
             role="note"
             className="rounded-card border-s-4 border-status-warning bg-surface p-4 text-sm font-semibold"
           >
@@ -25,7 +29,7 @@ export function LegalPageView({
             <span className="mt-1 block font-normal leading-relaxed text-text-secondary">
               {content.draftStatus.body}
             </span>
-          </p>
+          </p>}
           {intakeEnabled ? (
             <p
               role="note"
@@ -44,6 +48,22 @@ export function LegalPageView({
               <p className="leading-relaxed text-text-secondary">{section.body}</p>
             </section>
           ))}
+          <section lang="en" dir="ltr" className="flex flex-col gap-4 border-t border-border-subtle pt-7">
+            <h2 className="text-2xl font-bold">{content.en.title}</h2>
+            <p className="leading-relaxed text-text-secondary">{content.en.intro}</p>
+            {content.en.sections.map((section) => (
+              <section key={section.heading} className="flex flex-col gap-2 border-t border-border-subtle pt-6">
+                <h3 className="text-lg font-bold">{section.heading}</h3>
+                <p className="leading-relaxed text-text-secondary">{section.body}</p>
+              </section>
+            ))}
+          </section>
+          <section className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface p-5">
+            <h2 className="text-xl font-bold">التواصل الرسمي / <span lang="en">Contact</span></h2>
+            {contactEmail ? <a className="break-all text-action-secondary underline" dir="ltr" href={`mailto:${contactEmail}`}>{contactEmail}</a> : null}
+            <Link className="text-action-secondary underline" href="/contact">تواصل معنا / Contact</Link>
+            <Link className="text-action-secondary underline" href="/data-deletion">حذف البيانات / Data deletion</Link>
+          </section>
         </Container>
       </Section>
     </>

@@ -5,6 +5,7 @@ import { CmsPageView } from '@/components/pages/CmsPageView';
 import { getPageDefinition, isCmsPageKey, type CmsPageContent, type CmsPageKey } from '@/content/cms/registry';
 import { adminContentUi } from '@/content/ar/admin-content';
 import { getEditorPageData, getPreviewPageContent } from '@/lib/cms/service';
+import { loadPublicSettings } from '@/lib/settings/service';
 import { requireOwner } from '@/lib/owner';
 import { pageMetadata } from '@/lib/seo';
 
@@ -34,6 +35,7 @@ export default async function AdminContentPreviewPage({
   if (!isCmsPageKey(rawPageKey)) notFound();
   const pageKey = rawPageKey as CmsPageKey;
   const page = getPageDefinition(pageKey);
+  const { settings } = await loadPublicSettings();
 
   const editorData = await getEditorPageData(pageKey, 'ar');
   const hasDraft = editorData.status === 'ok' ? editorData.data.hasDraft : false;
@@ -73,7 +75,7 @@ export default async function AdminContentPreviewPage({
 
       <div className="mt-4 rounded-card border border-border-subtle bg-page" data-preview-page={page.path}>
         {content ? (
-          <CmsPageView pageKey={pageKey} content={content} />
+          <CmsPageView pageKey={pageKey} content={content} contactEmail={settings.contactEmail} />
         ) : (
           <div className="p-6" role="alert">
             <h2 className="text-base font-bold text-text-primary">

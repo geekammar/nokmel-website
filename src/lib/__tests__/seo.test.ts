@@ -149,7 +149,9 @@ describe('public indexing release control', () => {
   it('exposes no sitemap entries before launch and all seven routes after launch', () => {
     expect(buildSitemapEntries(false)).toEqual([]);
     const entries = buildSitemapEntries(true);
-    expect(entries).toHaveLength(CMS_PAGE_KEYS.length);
+    expect(entries).toHaveLength(CMS_PAGE_KEYS.length - 2);
+    expect(entries.map((entry) => entry.url)).not.toContain(`${siteUrl}/security`);
+    expect(entries.map((entry) => entry.url)).not.toContain(`${siteUrl}/data-deletion`);
     expect(entries[0]?.url).toBe(siteUrl);
     expect(entries.map((entry) => entry.url)).toContain(`${siteUrl}/pricing`);
     for (const entry of entries) {
