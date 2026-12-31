@@ -41,10 +41,10 @@ export function isPublicIndexingEnabled(): boolean {
   return resolvePublicIndexingEnabled();
 }
 
-export function buildRobotsPolicy(indexing: boolean): MetadataRoute.Robots {
+export function buildRobotsPolicy(indexing: boolean, allowLegal = false): MetadataRoute.Robots {
   if (!indexing) {
     return {
-      rules: [{ userAgent: '*', disallow: '/' }],
+      rules: [{ userAgent: '*', disallow: '/', ...(allowLegal ? { allow: ['/legal$', '/privacy$', '/terms$', '/data-deletion$', '/security$'] } : {}) }],
     };
   }
   return {

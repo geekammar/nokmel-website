@@ -2,7 +2,7 @@ import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
 import { ar } from '@/i18n/messages/ar';
 
-// These draft trust routes deliberately never mount the public analytics tag.
+// These public trust routes deliberately never mount the public analytics tag.
 export const dynamic = 'force-dynamic';
 
 export default function TrustLayout({ children }: Readonly<{ children: React.ReactNode }>) {

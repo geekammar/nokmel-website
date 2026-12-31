@@ -1,3 +1,4 @@
+import { LegalTabs } from './LegalTabs';
 import Link from 'next/link';
 import { LegalPublicationDetails } from './LegalPublicationDetails';
 import type { LegalPublication } from '@/content/legal-publication';
@@ -29,6 +30,7 @@ export function TrustPageView({ content, contactEmail }: {
       <PageHero title={content.ar.title} lead={content.ar.intro} />
       <Section spacing="compact">
         <Container className="flex max-w-3xl flex-col gap-7">
+          <LegalTabs current={content.path} />
           {content.publication?.approved ? <LegalPublicationDetails publication={content.publication} /> : <p role="note" className="rounded-card border-s-4 border-status-warning bg-surface p-4 text-sm leading-relaxed">
             إرشادات أولية — مراجعة إجراءات الخصوصية والتواصل جارية قبل اعتماد تكامل Meta.
           </p>}
@@ -50,12 +52,6 @@ export function TrustPageView({ content, contactEmail }: {
             )}
             <Link className="font-medium text-action-secondary underline underline-offset-4" href="/contact">تواصل معنا / Contact</Link>
           </section>
-          <nav aria-label="معلومات قانونية" className="flex flex-wrap gap-4 text-sm font-medium text-action-secondary underline underline-offset-4">
-            <Link href="/privacy">سياسة الخصوصية</Link>
-            <Link href="/terms">الشروط والأحكام</Link>
-            {content.path !== '/data-deletion' && <Link href="/data-deletion">حذف البيانات</Link>}
-            {content.path !== '/security' && <Link href="/security">الأمان والثقة</Link>}
-          </nav>
         </Container>
       </Section>
     </>

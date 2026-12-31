@@ -355,6 +355,11 @@ test.describe('per-page editing', () => {
       const field = page.locator(`[data-field="${pageCase.field}"]`);
       await expect(field).toBeVisible();
       await field.fill(pageCase.value);
+      if (pageCase.key === 'privacy' || pageCase.key === 'terms') {
+        await page.locator('[data-field="publication.effectiveDate"]').fill('2026-12-31');
+        await page.locator('[data-field="publication.responsibleParty"]').fill('Test owner');
+        await page.locator('[data-field="publication.approved"]').check();
+      }
       await page.getByTestId('save-draft').click();
       await expect(page.getByText(SAVE_SUCCESS)).toBeVisible();
       await page.getByTestId('publish-content').click();
@@ -368,7 +373,8 @@ test.describe('per-page editing', () => {
         await visitor.goto(pageCase.path);
         await expect(visitor.getByText(pageCase.value).first()).toBeVisible();
         if (pageCase.key === 'privacy' || pageCase.key === 'terms') {
-          await expect(visitor.getByText('نُسخة أولية قيد الإعداد')).toBeVisible();
+          await expect(visitor.getByText('نُسخة أولية قيد الإعداد')).toHaveCount(0);
+          await expect(visitor.locator('main time')).toHaveText('2026-12-31');
         }
         if (pageCase.key === 'join') {
           if (joinIntakeEnabled) {

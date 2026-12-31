@@ -1,3 +1,4 @@
+import { LegalTabs } from './LegalTabs';
 import Link from 'next/link';
 import { LegalPublicationDetails } from './LegalPublicationDetails';
 import { PageHero } from '@/components/sections/Hero';
@@ -8,10 +9,12 @@ import type { LegalPageContent } from '@/content/cms/registry';
 
 export function LegalPageView({
   content,
+  current,
   intakeEnabled = false,
   contactEmail = null,
 }: {
   content: LegalPageContent;
+  current?: string;
   intakeEnabled?: boolean;
   contactEmail?: string | null;
 }) {
@@ -21,6 +24,7 @@ export function LegalPageView({
 
       <Section spacing="compact">
         <Container className="flex max-w-2xl flex-col gap-7">
+          <LegalTabs current={current} />
           {content.publication.approved ? <LegalPublicationDetails publication={content.publication} /> : <p
             role="note"
             className="rounded-card border-s-4 border-status-warning bg-surface p-4 text-sm font-semibold"

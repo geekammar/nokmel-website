@@ -25,3 +25,11 @@ export const legalPublicationSchema = z.object({
 });
 
 export type LegalPublication = z.infer<typeof legalPublicationSchema>;
+
+// Explicitly authorized by the Nokmel owner on 2026-12-31.
+export const OFFICIAL_LEGAL_CONTACT = 'support@nokmel.tech';
+export const officialLegalPublication: LegalPublication = {
+  approved: true,
+  effectiveDate: '2026-12-31',
+  responsibleParty: 'نكمّل (Nokmel) — يديرها مالكها',
+};

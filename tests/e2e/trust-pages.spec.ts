@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const path of ['/data-deletion', '/security']) {
-  test(`public draft trust route ${path} is accessible without sign-in`, async ({ page }) => {
+  test(`public approved trust route ${path} is accessible without sign-in`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
@@ -10,6 +10,9 @@ for (const path of ['/data-deletion', '/security']) {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://nokmel.tech${path}`);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expect(page.locator('main a[href="/contact"]')).toBeVisible();
+    await expect(page.locator('main a[href^="mailto:support@nokmel.tech"]')).toBeVisible();
+    await expect(page.locator('main time')).toBeVisible();
+    await expect(page.locator('main')).not.toContainText(/قيد الإعداد|إرشادات أولية/);
     await expect(page.locator('script[data-nokmel-ga]')).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
@@ -21,3 +24,17 @@ for (const path of ['/data-deletion', '/security']) {
     await expect(page).toHaveURL(new RegExp(`${path}$`));
   });
 }
+
+test('legal hub links to all four bilingual public policies', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/legal');
+  for (const path of ['/privacy', '/terms', '/data-deletion', '/security']) {
+    await expect(page.locator(`main a[href="${path}"]`)).toBeVisible();
+  }
+  for (const path of ['/privacy', '/terms']) {
+    await page.goto(path);
+    await expect(page.locator('main time')).toBeVisible();
+    await expect(page.locator('main')).not.toContainText(/قيد الإعداد|إرشادات أولية/);
+    await expect(page.locator('main a[href^="mailto:support@nokmel.tech"]')).toBeVisible();
+  }
+});
