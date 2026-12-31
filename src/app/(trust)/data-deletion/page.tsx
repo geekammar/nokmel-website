@@ -1,8 +1,8 @@
+import { OFFICIAL_LEGAL_CONTACT } from '@/content/legal-publication';
 import type { Metadata } from 'next';
 import { TrustPageView } from '@/components/pages/TrustPageView';
 import { getPublicPageBundle } from '@/lib/cms/public-page';
 import { pageMetadataForSeo } from '@/lib/seo';
-import { loadPublicSettings } from '@/lib/settings/service';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { seo } = await getPublicPageBundle('data-deletion');
@@ -10,6 +10,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TrustPage() {
-  const [{ content }, { settings }] = await Promise.all([getPublicPageBundle('data-deletion'), loadPublicSettings()]);
-  return <TrustPageView content={content} contactEmail={settings.contactEmail} />;
+  const { content } = await getPublicPageBundle('data-deletion');
+  return <TrustPageView content={content} contactEmail={OFFICIAL_LEGAL_CONTACT} />;
 }

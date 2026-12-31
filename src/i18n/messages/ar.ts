@@ -30,6 +30,7 @@ export const ar = {
     ],
     legalTitle: 'القانونية',
     legal: [
+      { href: '/legal', label: 'المركز القانوني والثقة' },
       { href: '/privacy', label: 'سياسة الخصوصية' },
       { href: '/terms', label: 'الشروط والأحكام' },
       { href: '/data-deletion', label: 'حذف البيانات' },
