@@ -163,3 +163,20 @@ describe('illustrative product visual', () => {
     expect(html).toContain('data-direction="left"');
   });
 });
+
+describe('English illustrative product visual', () => {
+  it('translates the complete sample while retaining the same Egyptian order and amount', () => {
+    const ar = buildDemoOrder(DEFAULT_MARKET);
+    const en = buildDemoOrder({ ...DEFAULT_MARKET, locale: 'en-EG' }, 'en');
+    expect(en.orderReference).toBe(ar.orderReference);
+    expect(en.totalAmountMinor).toBe(ar.totalAmountMinor);
+    expect(en.market.currency).toBe('EGP');
+    const html = renderToStaticMarkup(<ProductVisual locale="en" />);
+    expect(html).toContain('data-direction="right"');
+    expect(html).toContain('Basic hoodie');
+    expect(html).toContain('Order placed');
+    expect(html).toContain('Accept order');
+    expect(html).toContain('Illustration with sample data');
+    expect(html).not.toMatch(/[\u0600-\u06ff]/);
+  });
+});

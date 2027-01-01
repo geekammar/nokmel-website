@@ -1,16 +1,17 @@
+import type { Locale } from '@/i18n/config';
 import { Logo } from '@/components/brand/Logo';
 import type { DemoOrder } from './demo-data';
 import { ProductThumbnail } from './ProductThumbnail';
 import styles from './ProductVisual.module.css';
 
-export function MerchantPreview({ demo }: { demo: DemoOrder }) {
+export function MerchantPreview({ demo, locale = 'ar' }: { demo: DemoOrder; locale?: Locale }) {
   return (
     <div className={styles.merchant}>
       <div className={styles.merchantHeader}>
-        <Logo variant="primary" size={18} />
-        <span className={styles.merchantTitle}>الطلبات</span>
+        <Logo variant="primary" size={18} alt={locale === "en" ? "Nokmel" : undefined} />
+        <span className={styles.merchantTitle}>{locale === 'en' ? 'Orders' : 'الطلبات'}</span>
         <span className={styles.merchantAvatar} aria-hidden="true">
-          ن
+          {locale === 'en' ? 'N' : 'ن'}
         </span>
       </div>
 
@@ -18,11 +19,11 @@ export function MerchantPreview({ demo }: { demo: DemoOrder }) {
         <div className={styles.merchantStatusSummary} data-testid="merchant-status-summary">
           <span className={styles.merchantSummaryItem}>
             <span className={styles.merchantSummaryDotNew} aria-hidden="true" />
-            جديد
+            {locale === 'en' ? 'New' : 'جديد'}
           </span>
           <span className={styles.merchantSummaryItem}>
             <span className={styles.merchantSummaryDotPreparing} aria-hidden="true" />
-            قيد التجهيز
+            {locale === 'en' ? 'Preparing' : 'قيد التجهيز'}
           </span>
         </div>
 
@@ -48,7 +49,7 @@ export function MerchantPreview({ demo }: { demo: DemoOrder }) {
                 {demo.productName}
               </span>
               <span className={styles.merchantQuantity}>
-                الكمية: <span data-demo-field="quantity">{demo.quantity}</span>
+                {locale === 'en' ? 'Qty:' : 'الكمية:'} <span data-demo-field="quantity">{demo.quantity}</span>
               </span>
             </span>
           </div>
@@ -57,11 +58,11 @@ export function MerchantPreview({ demo }: { demo: DemoOrder }) {
 
           <div className={styles.merchantBreakdown} data-testid="merchant-breakdown">
             <span className={styles.merchantBreakdownRow}>
-              <span>المجموع الفرعي</span>
+              <span>{locale === 'en' ? 'Subtotal' : 'المجموع الفرعي'}</span>
               <span data-demo-field="subtotal">{demo.formattedSubtotal}</span>
             </span>
             <span className={styles.merchantBreakdownRow}>
-              <span>التوصيل</span>
+              <span>{locale === 'en' ? 'Delivery' : 'التوصيل'}</span>
               <span data-demo-field="delivery">{demo.formattedDelivery}</span>
             </span>
           </div>
@@ -76,7 +77,7 @@ export function MerchantPreview({ demo }: { demo: DemoOrder }) {
           </div>
 
           <div className={styles.merchantCustomer}>
-            <span className={styles.merchantCustomerLabel}>العميل</span>
+            <span className={styles.merchantCustomerLabel}>{locale === 'en' ? 'Customer' : 'العميل'}</span>
             <span className={styles.merchantCustomerName}>{demo.customer.name}</span>
             <span className={styles.merchantCustomerMeta}>
               {demo.customer.phone} · {demo.customer.address}
@@ -88,7 +89,7 @@ export function MerchantPreview({ demo }: { demo: DemoOrder }) {
           </span>
         </div>
 
-        <span className={styles.merchantSecondaryLabel} data-testid="merchant-secondary-label">طلب سابق</span>
+        <span className={styles.merchantSecondaryLabel} data-testid="merchant-secondary-label">{locale === 'en' ? 'Previous order' : 'طلب سابق'}</span>
 
         <div className={styles.merchantSecondaryCard} data-testid="merchant-secondary-order">
           <div className={styles.merchantSecondaryTop}>
@@ -115,7 +116,7 @@ export function MerchantPreview({ demo }: { demo: DemoOrder }) {
             <span>{demo.stockLabel}</span>
           </div>
           <div className={styles.merchantSecondaryTimeline} data-testid="merchant-secondary-timeline">
-            <span className={styles.merchantSecondaryTimelineTitle}>المسار الزمني</span>
+            <span className={styles.merchantSecondaryTimelineTitle}>{locale === 'en' ? 'Timeline' : 'المسار الزمني'}</span>
             {demo.secondaryOrder.timeline.map((entry) => (
               <span key={entry.label} className={styles.merchantSecondaryTimelineRow}>
                 <span>{entry.label}</span>
@@ -136,7 +137,7 @@ export function MerchantPreview({ demo }: { demo: DemoOrder }) {
             strokeLinejoin="round"
           />
         </svg>
-        العودة إلى المتجر
+        {locale === 'en' ? 'Back to store' : 'العودة إلى المتجر'}
       </div>
     </div>
   );

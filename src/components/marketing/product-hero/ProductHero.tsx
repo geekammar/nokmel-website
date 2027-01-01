@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/config';
 import { ProductVisual } from '@/components/marketing/product-visual/ProductVisual';
 import { Container } from '@/components/ui/Container';
 import { Section } from '@/components/ui/Section';
@@ -8,9 +9,11 @@ import styles from './ProductHero.module.css';
 export function ProductHero({
   content,
   showcaseVisible,
+  locale = 'ar',
 }: {
   content: HomeContent;
   showcaseVisible: boolean;
+  locale?: Locale;
 }) {
   return (
     <Section
@@ -25,10 +28,10 @@ export function ProductHero({
         data-testid="product-hero"
         data-layout={showcaseVisible ? 'two-column' : 'text-only'}
       >
-        <HeroContent hero={content.hero} />
+        <HeroContent hero={content.hero} locale={locale} />
         {showcaseVisible ? (
           <div className={styles.visual}>
-            <ProductVisual />
+            <ProductVisual locale={locale} />
           </div>
         ) : null}
       </Container>

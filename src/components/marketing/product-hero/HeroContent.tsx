@@ -1,8 +1,9 @@
+import type { Locale } from '@/i18n/config';
 import { Button } from '@/components/ui/Button';
 import type { HomeContent } from '@/content/ar/home';
 import styles from './ProductHero.module.css';
 
-export function HeroContent({ hero }: { hero: HomeContent['hero'] }) {
+export function HeroContent({ hero, locale = 'ar' }: { hero: HomeContent['hero']; locale?: Locale }) {
   return (
     <div className={styles.copy} data-testid="product-hero-copy">
       <div className={styles.eyebrow}>
@@ -33,7 +34,7 @@ export function HeroContent({ hero }: { hero: HomeContent['hero'] }) {
       </div>
 
       <p className={styles.earlyAccess}>
-        الانضمام المبكر لا يتضمن دفعاً أو اشتراكاً في هذه المرحلة.
+        {locale === 'en' ? 'Early access does not involve a payment or subscription at this stage.' : 'الانضمام المبكر لا يتضمن دفعاً أو اشتراكاً في هذه المرحلة.'}
       </p>
     </div>
   );

@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/config';
 import { CtaBand, PageHero } from '@/components/sections/Hero';
 import { CapabilityList } from '@/components/sections/InfoSection';
 import { StatusBadge } from '@/components/sections/StatusBadge';
@@ -5,7 +6,7 @@ import { Container } from '@/components/ui/Container';
 import { Section } from '@/components/ui/Section';
 import type { FeaturesContent } from '@/content/ar/features';
 
-export function FeaturesView({ content }: { content: FeaturesContent }) {
+export function FeaturesView({ content, locale = 'ar' }: { content: FeaturesContent; locale?: Locale }) {
   return (
     <>
       <PageHero
@@ -21,7 +22,7 @@ export function FeaturesView({ content }: { content: FeaturesContent }) {
               <h2 className="text-2xl font-bold sm:text-3xl">
                 {content.workflows.title}
               </h2>
-              <StatusBadge status="direction" />
+              <StatusBadge locale={locale} status="direction" />
             </div>
             <p className="leading-relaxed text-text-secondary">
               {content.workflows.lead}
@@ -36,7 +37,7 @@ export function FeaturesView({ content }: { content: FeaturesContent }) {
           <div className="flex max-w-2xl flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-2xl font-bold sm:text-3xl">{content.planned.title}</h2>
-              <StatusBadge status="planned" />
+              <StatusBadge locale={locale} status="planned" />
             </div>
             <p className="leading-relaxed text-text-secondary">{content.planned.lead}</p>
           </div>
