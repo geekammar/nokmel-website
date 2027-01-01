@@ -318,6 +318,8 @@ test('owner-only settings, save/reload, public integration and independent group
   await expect(page.getByTestId('contact-channels')).toContainText('+201234567890');
   await expect(page.getByTestId('contact-channels')).toContainText('تيليجرام');
   await expect(page.getByTestId('footer-contact')).toBeVisible();
+  await page.goto('/privacy');
+  await expect(page.locator('main a[href^="mailto:hello-e2e@nokmel.test"]')).toBeVisible();
 
   // Private analytics/notification values never appear publicly.
   await page.goto('/admin/settings');

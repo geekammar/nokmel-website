@@ -28,7 +28,7 @@ export type ContactContent = z.infer<typeof contactContentSchema>;
 export const contact: ContactContent = contactContentSchema.parse({
   hero: {
     title: 'تواصل معنا',
-    lead: 'هنا ستُنشر وسائل التواصل الرسمية الخاصة بموقع نكمّل.',
+    lead: 'راسلنا للاستفسارات المتعلقة بنكمّل أو طلبات الخصوصية والدعم.',
   },
   channelsTitle: 'وسائل التواصل',
   channels: [],

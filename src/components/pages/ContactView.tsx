@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { CtaBand, PageHero } from '@/components/sections/Hero';
 import { Container } from '@/components/ui/Container';
 import { Section } from '@/components/ui/Section';
@@ -15,26 +16,27 @@ export function ContactView({
 }) {
   const effectiveChannels: ContactChannel[] =
     channels && channels.length > 0 ? channels : content.channels;
+  const email = effectiveChannels.find((channel) => channel.type === 'email');
   return (
     <>
-      <PageHero title={content.hero.title} lead={content.hero.lead} />
+      <PageHero title={content.hero.title} lead={content.hero.lead === 'هنا ستُنشر وسائل التواصل الرسمية الخاصة بموقع نكمّل.' ? 'راسلنا للاستفسارات المتعلقة بنكمّل أو طلبات الخصوصية والدعم.' : content.hero.lead} />
 
       <Section spacing="compact">
         <Container className="flex max-w-3xl flex-col gap-6">
           <h2 className="text-xl font-bold sm:text-2xl">{content.channelsTitle}</h2>
           {effectiveChannels.length > 0 ? (
             <ul
-              className="flex list-none flex-col divide-y divide-border-subtle border-y border-border-subtle p-0"
+              className="flex list-none flex-col divide-y divide-border-subtle rounded-card border border-border-subtle bg-surface px-4"
               data-testid="contact-channels"
             >
               {effectiveChannels.map((channel) => (
-                <li key={`${channel.type}-${channel.href}`} className="flex items-center justify-between gap-4 py-4">
+                <li key={`${channel.type}-${channel.href}`} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <span className="text-sm font-semibold text-text-primary">
                     {channel.label}
                   </span>
                   <a
                     href={channel.href}
-                    className="min-w-0 break-all text-sm font-medium text-action-secondary underline-offset-4 hover:underline"
+                    className="inline-flex min-h-control min-w-0 items-center break-all text-sm font-medium text-action-secondary underline-offset-4 hover:underline"
                     {...(channel.href.startsWith('http')
                       ? { target: '_blank', rel: 'noopener noreferrer' }
                       : {})}
@@ -56,6 +58,12 @@ export function ContactView({
               {content.emptyNote}
             </p>
           )}
+          {email && <div className="flex flex-col gap-2">
+            <h2 className="text-lg font-bold">كيف يمكننا مساعدتك؟</h2>
+            <a className="inline-flex min-h-control items-center text-action-secondary underline" href={`${email.href}?subject=General%20inquiry`}>استفسار عام أو دعم</a>
+            <Link className="inline-flex min-h-control items-center text-action-secondary underline" href="/data-deletion">الخصوصية وحذف البيانات</Link>
+            <a className="inline-flex min-h-control items-center text-action-secondary underline" href={`${email.href}?subject=Security%20report`}>الإبلاغ عن مشكلة أمنية</a>
+          </div>}
         </Container>
       </Section>
 

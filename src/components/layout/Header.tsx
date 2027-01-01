@@ -14,7 +14,7 @@ export function Header() {
         <Link href="/" aria-label={ar.nav.home} className="inline-flex items-center">
           <Logo variant="primary" size={28} withWordmark wordmarkLang="ar" />
         </Link>
-        <nav aria-label={ar.nav.primary} className="hidden md:block">
+        <nav aria-label={ar.nav.primary} className="hidden lg:block">
           <DesktopNavLinks items={ar.nav.items} />
         </nav>
         <div className="flex items-center gap-2">
@@ -23,9 +23,7 @@ export function Header() {
           </Button>
           <MobileMenu
             items={ar.nav.items}
-            legalItems={ar.footer.legal}
             labels={{ open: ar.nav.menu, close: ar.nav.closeMenu, panel: ar.nav.mobile }}
-            ctaLabel={site.ctaLabel}
           />
         </div>
       </Container>

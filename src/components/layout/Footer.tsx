@@ -4,6 +4,7 @@ import { Logo } from '@/components/brand/Logo';
 import { Container } from '@/components/ui/Container';
 import { ar } from '@/i18n/messages/ar';
 import { loadPublicSettings } from '@/lib/settings/service';
+import { resolvePublicContact } from '@/lib/settings/public-contact';
 import { publicSettingsChannels } from '@/lib/settings/model';
 
 function FooterLink({ href, label }: { href: string; label: string }) {
@@ -29,7 +30,7 @@ export async function Footer({
   analyticsAvailable?: boolean;
 }) {
   const result = await loadPublicSettings();
-  const channels = publicSettingsChannels(result.settings);
+  const channels = publicSettingsChannels(resolvePublicContact(result.settings));
   return (
     <footer data-theme="dark" className="border-t border-border-subtle bg-page text-text-primary">
       <Container className="py-5 sm:py-6 lg:py-10">
@@ -63,9 +64,8 @@ export async function Footer({
           <nav
             aria-label={ar.footer.contactTitle}
             data-testid="footer-contact"
-            className="mt-4 border-t border-border-subtle pt-3 lg:mt-6 lg:pt-4"
+            className="mt-3 border-t border-border-subtle pt-2"
           >
-            <h2 className="text-sm font-bold">{ar.footer.contactTitle}</h2>
             <ul className="mt-1.5 flex list-none flex-wrap gap-x-5 gap-y-0 p-0 text-sm">
               {channels.map((channel) => (
                 <li key={channel.type}>
@@ -74,7 +74,7 @@ export async function Footer({
                     className="inline-flex min-h-[2.5rem] items-center break-all text-text-secondary hover:text-text-primary lg:min-h-control"
                     {...externalProps(channel.href)}
                   >
-                    {channel.label}
+                    {channel.type === 'email' ? channel.value : channel.label}
                   </a>
                 </li>
               ))}

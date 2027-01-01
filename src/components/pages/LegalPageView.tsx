@@ -1,7 +1,6 @@
-import { LegalTabs } from './LegalTabs';
+import { LegalDocumentHeader, LegalContents } from './LegalDocumentHeader';
 import Link from 'next/link';
 import { LegalPublicationDetails } from './LegalPublicationDetails';
-import { PageHero } from '@/components/sections/Hero';
 import { Container } from '@/components/ui/Container';
 import { Section } from '@/components/ui/Section';
 import { publicJoinUi } from '@/content/ar/join-request';
@@ -20,11 +19,10 @@ export function LegalPageView({
 }) {
   return (
     <>
-      <PageHero title={content.page.title} lead={content.page.intro} />
+      <LegalDocumentHeader title={content.page.title} intro={content.page.intro} />
 
-      <Section spacing="compact">
-        <Container className="flex max-w-2xl flex-col gap-7">
-          <LegalTabs current={current} />
+      <Section spacing="compact" className="!pt-4">
+        <Container className="flex max-w-3xl flex-col gap-5">
           {content.publication.approved ? <LegalPublicationDetails publication={content.publication} /> : <p
             role="note"
             className="rounded-card border-s-4 border-status-warning bg-surface p-4 text-sm font-semibold"
@@ -46,8 +44,9 @@ export function LegalPageView({
               <span className="mt-1 block">{publicJoinUi.privacyOperationalBody}</span>
             </p>
           ) : null}
-          {content.page.sections.map((section) => (
-            <section key={section.heading} className="flex flex-col gap-2 border-t border-border-subtle pt-6 first:border-t-0 first:pt-0">
+          <LegalContents sections={content.page.sections} />
+          {content.page.sections.map((section, index) => (
+            <section id={`section-${index + 1}`} key={section.heading} className="scroll-mt-24 flex flex-col gap-2 border-t border-border-subtle pt-5">
               <h2 className="text-xl font-bold">{section.heading}</h2>
               <p className="leading-relaxed text-text-secondary">{section.body}</p>
             </section>
@@ -62,12 +61,11 @@ export function LegalPageView({
               </section>
             ))}
           </section>
-          <section className="flex flex-col gap-3 rounded-card border border-border-subtle bg-surface p-5">
-            <h2 className="text-xl font-bold">التواصل الرسمي / <span lang="en">Contact</span></h2>
-            {contactEmail ? <a className="break-all text-action-secondary underline" dir="ltr" href={`mailto:${contactEmail}`}>{contactEmail}</a> : null}
-            <Link className="text-action-secondary underline" href="/contact">تواصل معنا / Contact</Link>
-            <Link className="text-action-secondary underline" href="/data-deletion">حذف البيانات / Data deletion</Link>
-          </section>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-subtle pt-4 text-sm">
+            {contactEmail ? <a className="min-h-control inline-flex items-center break-all text-action-secondary underline" dir="ltr" href={`mailto:${contactEmail}?subject=${current === '/terms' ? 'Terms%20inquiry' : 'Privacy%20request'}`}>{contactEmail}</a> : null}
+            <Link className="inline-flex min-h-control items-center text-action-secondary underline" href="/contact">تواصل معنا</Link>
+            {current !== '/terms' && <Link className="inline-flex min-h-control items-center text-action-secondary underline" href="/data-deletion">طلب حذف البيانات</Link>}
+          </div>
         </Container>
       </Section>
     </>

@@ -168,6 +168,10 @@ test.describe('mobile menu behavior', () => {
     ).toHaveAttribute('href', '/join');
     const homeLink = panel.getByRole('link', { name: 'الرئيسية' });
     await expect(homeLink).toHaveAttribute('aria-current', 'page');
+    await expect(homeLink).toHaveCSS('color', 'rgb(28, 41, 64)');
+    await expect(panel.getByRole('link', { name: CTA })).toHaveCount(0);
+    await expect(panel.locator('a[href="/legal"]')).toHaveCount(1);
+    await expect(panel.locator('a[href="/privacy"], a[href="/terms"], a[href="/security"], a[href="/data-deletion"]')).toHaveCount(0);
   });
 
   test('menu closes after navigating via a link selection', async ({ page }) => {
@@ -236,7 +240,9 @@ test.describe('navigation coverage', () => {
   test('footer navigation reaches legal and public pages', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await page.locator('footer').getByRole('link', { name: 'سياسة الخصوصية' }).click();
+    await page.locator('footer').getByRole('link', { name: 'المركز القانوني والثقة' }).click();
+    await expect(page).toHaveURL(/\/legal$/);
+    await page.locator('main a[href="/privacy"]').click();
     await expect(page).toHaveURL(/\/privacy$/);
   });
 
@@ -552,8 +558,7 @@ test.describe('mobile footer and final CTA compaction', () => {
     ['تواصل معنا', '/contact'],
   ] as const;
   const legalLinks = [
-    ['سياسة الخصوصية', '/privacy'],
-    ['الشروط والأحكام', '/terms'],
+    ['المركز القانوني والثقة', '/legal'],
   ] as const;
 
   for (const width of [360, 390]) {

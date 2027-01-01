@@ -13,8 +13,9 @@ describe('trust pages', () => {
       expect(html).toContain('lang="en"');
       expect(html).toContain('dir="ltr"');
       expect(html).toContain('href="/contact"');
-      expect(html).toContain('href="/privacy"');
-      expect(html).toContain('href="/terms"');
+      expect(html).toContain('href="/legal"');
+      expect(html).not.toContain('href="/privacy"');
+      expect(html).not.toContain('href="/terms"');
       expect(html).not.toContain('mailto:');
       expect(html).toContain('A contact email has not yet been configured');
     });

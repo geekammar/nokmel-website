@@ -15,6 +15,7 @@ export const ar = {
       { href: '/features', label: 'الميزات' },
       { href: '/pricing', label: 'الأسعار' },
       { href: '/contact', label: 'تواصل معنا' },
+      { href: '/legal', label: 'المركز القانوني' },
     ],
   },
   footer: {
@@ -31,10 +32,6 @@ export const ar = {
     legalTitle: 'القانونية',
     legal: [
       { href: '/legal', label: 'المركز القانوني والثقة' },
-      { href: '/privacy', label: 'سياسة الخصوصية' },
-      { href: '/terms', label: 'الشروط والأحكام' },
-      { href: '/data-deletion', label: 'حذف البيانات' },
-      { href: '/security', label: 'الأمان والثقة' },
     ],
     tagline: 'خلي بزنسك يكمل.',
     contactTitle: 'تواصل معنا',

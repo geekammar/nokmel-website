@@ -1,4 +1,5 @@
-import { OFFICIAL_LEGAL_CONTACT } from '@/content/legal-publication';
+import { resolvePublicContact } from '@/lib/settings/public-contact';
+import { loadPublicSettings } from '@/lib/settings/service';
 import type { Metadata } from 'next';
 import { LegalPageView } from '@/components/pages/LegalPageView';
 import { getPublicPageBundle } from '@/lib/cms/public-page';
@@ -11,6 +12,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PrivacyPage() {
-  const { content } = await getPublicPageBundle('privacy');
-  return <LegalPageView current="/privacy" content={content} contactEmail={OFFICIAL_LEGAL_CONTACT} intakeEnabled={isJoinIntakeEnabled()} />;
+  const [{ content }, { settings }] = await Promise.all([getPublicPageBundle('privacy'), loadPublicSettings()]);
+  return <LegalPageView current="/privacy" content={content} contactEmail={resolvePublicContact(settings).contactEmail} intakeEnabled={isJoinIntakeEnabled()} />;
 }
