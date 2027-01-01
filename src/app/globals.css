@@ -87,3 +87,5 @@ body {
   background-color: var(--brand-highlight);
   color: var(--brand-primary);
 }
+
+html[lang='en'] body { font-family: var(--font-en); }

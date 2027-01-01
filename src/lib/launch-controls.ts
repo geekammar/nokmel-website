@@ -44,7 +44,163 @@ export function isPublicIndexingEnabled(): boolean {
 export function buildRobotsPolicy(indexing: boolean, allowLegal = false): MetadataRoute.Robots {
   if (!indexing) {
     return {
-      rules: [{ userAgent: '*', disallow: '/', ...(allowLegal ? { allow: ['/legal$', '/privacy$', '/terms$', '/data-deletion$', '/security$'] } : {}) }],
+      rules: [{ userAgent: '*', disallow: '/', ...(allowLegal ? { allow: ['/legal$', '/privacy$', '/terms$', '/data-deletion$', '/security } : {}) }],
+    };
+  }
+  return {
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/admin/', '/api/'],
+      },
+    ],
+    sitemap: `${siteUrl}/sitemap.xml`,
+  };
+}
+
+export function buildSitemapEntries(indexing: boolean): MetadataRoute.Sitemap {
+  if (!indexing) return [];
+  return CMS_PAGE_KEYS.filter((key) => key !== 'data-deletion' && key !== 'security').map((pageKey) => {
+    const page = getPageDefinition(pageKey);
+    return {
+      url: `${siteUrl}${page.path === '/' ? '' : page.path}`,
+      changeFrequency: 'monthly' as const,
+      priority: page.path === '/' ? 1 : 0.8,
+    };
+  });
+}
+, '/en/legal } : {}) }],
+    };
+  }
+  return {
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/admin/', '/api/'],
+      },
+    ],
+    sitemap: `${siteUrl}/sitemap.xml`,
+  };
+}
+
+export function buildSitemapEntries(indexing: boolean): MetadataRoute.Sitemap {
+  if (!indexing) return [];
+  return CMS_PAGE_KEYS.filter((key) => key !== 'data-deletion' && key !== 'security').map((pageKey) => {
+    const page = getPageDefinition(pageKey);
+    return {
+      url: `${siteUrl}${page.path === '/' ? '' : page.path}`,
+      changeFrequency: 'monthly' as const,
+      priority: page.path === '/' ? 1 : 0.8,
+    };
+  });
+}
+, '/en/privacy } : {}) }],
+    };
+  }
+  return {
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/admin/', '/api/'],
+      },
+    ],
+    sitemap: `${siteUrl}/sitemap.xml`,
+  };
+}
+
+export function buildSitemapEntries(indexing: boolean): MetadataRoute.Sitemap {
+  if (!indexing) return [];
+  return CMS_PAGE_KEYS.filter((key) => key !== 'data-deletion' && key !== 'security').map((pageKey) => {
+    const page = getPageDefinition(pageKey);
+    return {
+      url: `${siteUrl}${page.path === '/' ? '' : page.path}`,
+      changeFrequency: 'monthly' as const,
+      priority: page.path === '/' ? 1 : 0.8,
+    };
+  });
+}
+, '/en/terms } : {}) }],
+    };
+  }
+  return {
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/admin/', '/api/'],
+      },
+    ],
+    sitemap: `${siteUrl}/sitemap.xml`,
+  };
+}
+
+export function buildSitemapEntries(indexing: boolean): MetadataRoute.Sitemap {
+  if (!indexing) return [];
+  return CMS_PAGE_KEYS.filter((key) => key !== 'data-deletion' && key !== 'security').map((pageKey) => {
+    const page = getPageDefinition(pageKey);
+    return {
+      url: `${siteUrl}${page.path === '/' ? '' : page.path}`,
+      changeFrequency: 'monthly' as const,
+      priority: page.path === '/' ? 1 : 0.8,
+    };
+  });
+}
+, '/en/data-deletion } : {}) }],
+    };
+  }
+  return {
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/admin/', '/api/'],
+      },
+    ],
+    sitemap: `${siteUrl}/sitemap.xml`,
+  };
+}
+
+export function buildSitemapEntries(indexing: boolean): MetadataRoute.Sitemap {
+  if (!indexing) return [];
+  return CMS_PAGE_KEYS.filter((key) => key !== 'data-deletion' && key !== 'security').map((pageKey) => {
+    const page = getPageDefinition(pageKey);
+    return {
+      url: `${siteUrl}${page.path === '/' ? '' : page.path}`,
+      changeFrequency: 'monthly' as const,
+      priority: page.path === '/' ? 1 : 0.8,
+    };
+  });
+}
+, '/en/security } : {}) }],
+    };
+  }
+  return {
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: ['/admin/', '/api/'],
+      },
+    ],
+    sitemap: `${siteUrl}/sitemap.xml`,
+  };
+}
+
+export function buildSitemapEntries(indexing: boolean): MetadataRoute.Sitemap {
+  if (!indexing) return [];
+  return CMS_PAGE_KEYS.filter((key) => key !== 'data-deletion' && key !== 'security').map((pageKey) => {
+    const page = getPageDefinition(pageKey);
+    return {
+      url: `${siteUrl}${page.path === '/' ? '' : page.path}`,
+      changeFrequency: 'monthly' as const,
+      priority: page.path === '/' ? 1 : 0.8,
+    };
+  });
+}
+] } : {}) }],
     };
   }
   return {

@@ -21,7 +21,7 @@ export function parsePublicPath(pathname: string): { locale: Locale; path: Publi
   return { locale: english ? 'en' : defaultLocale, path };
 }
 
-export function publicPath(path: PublicPagePath, locale: Locale): string {
+export function publicPath(path: PublicPagePath, locale: Locale): `/${string}` {
   return locale === 'en' ? (path === '/' ? '/en' : `/en${path}`) : path;
 }
 

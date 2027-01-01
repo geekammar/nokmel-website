@@ -12,5 +12,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TrustPage() {
   const [{ content }, { settings }] = await Promise.all([getPublicPageBundle('security'), loadPublicSettings()]);
-  return <TrustPageView content={content} contactEmail={resolvePublicContact(settings).contactEmail} />;
+  return <TrustPageView locale="ar" content={content} contactEmail={resolvePublicContact(settings).contactEmail} />;
 }

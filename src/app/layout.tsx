@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
+import { dirByLocale } from '@/i18n/config';
 import localFont from 'next/font/local';
 import '@/styles/brand-tokens.css';
 import './globals.css';
@@ -91,11 +93,12 @@ export const viewport: Viewport = {
   themeColor: THEME_COLOR_LIGHT,
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = (await headers()).get('x-nokmel-locale') === 'en' ? 'en' : 'ar';
   return (
     <html
-      lang="ar"
-      dir="rtl"
+      lang={locale}
+      dir={dirByLocale[locale]}
       className={`${plexSansArabic.variable} ${geist.variable} ${alexandria.variable}`}
     >
       <body className="flex min-h-screen flex-col antialiased">{children}</body>

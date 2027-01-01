@@ -12,5 +12,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TermsPage() {
   const [{ content }, { settings }] = await Promise.all([getPublicPageBundle('terms'), loadPublicSettings()]);
-  return <LegalPageView current="/terms" content={content} contactEmail={resolvePublicContact(settings).contactEmail} />;
+  return <LegalPageView locale="ar" current="/terms" content={content} contactEmail={resolvePublicContact(settings).contactEmail} />;
 }
