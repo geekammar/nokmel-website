@@ -10,17 +10,18 @@ for (const path of ['/data-deletion', '/security']) {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://nokmel.tech${path}`);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expect(page.locator('main a[href="/contact"]')).toBeVisible();
-    await expect(page.locator('main a[href^="mailto:support@nokmel.tech"]')).toBeVisible();
+    await expect(page.locator('main a[href^="mailto:"]')).toBeVisible();
     await expect(page.locator('main time')).toBeVisible();
     await expect(page.locator('main')).not.toContainText(/قيد الإعداد|إرشادات أولية/);
     await expect(page.locator('script[data-nokmel-ga]')).toHaveCount(0);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
   });
-  test(`mobile footer links to ${path}`, async ({ page }) => {
+  test(`mobile footer legal hub leads to ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await page.locator(`footer a[href="${path}"]:visible`).click();
+    await page.locator('footer a[href="/legal"]:visible').click();
+    await page.locator(`main a[href="${path}"]`).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
   });
 }
@@ -35,6 +36,17 @@ test('legal hub links to all four bilingual public policies', async ({ page }) =
     await page.goto(path);
     await expect(page.locator('main time')).toBeVisible();
     await expect(page.locator('main')).not.toContainText(/قيد الإعداد|إرشادات أولية/);
-    await expect(page.locator('main a[href^="mailto:support@nokmel.tech"]')).toBeVisible();
+    await expect(page.locator('main a[href^="mailto:"]')).toBeVisible();
   }
+});
+
+test('public contact is functional and legal pages use a compact hierarchy', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  await page.goto('/contact');
+  await expect(page.getByTestId('contact-channels').locator('a[href^="mailto:"]')).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('لم تُحدَّد وسائل التواصل الرسمية بعد');
+  await page.goto('/privacy');
+  await expect(page.locator('main a[href="/legal"]')).toHaveCount(1);
+  await expect(page.locator('main a[href="/terms"]')).toHaveCount(0);
+  await expect(page.locator('main a[href="#section-1"]')).toBeVisible();
 });

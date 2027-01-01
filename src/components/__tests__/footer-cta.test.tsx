@@ -57,6 +57,9 @@ describe('shared footer', () => {
     expect(html).toContain('aria-label="روابط الاستكشاف"');
     expect(html).toContain('aria-label="القانونية"');
     expect(html).toContain('min-h-[2.5rem]');
-    expect(html).not.toContain('data-testid="footer-contact"');
+    expect(html).toContain('data-testid="footer-contact"');
+    expect(html).toContain('mailto:support@nokmel.tech');
+    expect(html).not.toContain('href="/privacy"');
+    expect(html).not.toContain('href="/terms"');
   });
 });

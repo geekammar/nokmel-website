@@ -39,7 +39,7 @@ export function CmsPageView({
       return <ContactView content={content as ContactContent} />;
     case 'privacy':
     case 'terms':
-      return <LegalPageView content={content as LegalPageContent} contactEmail={contactEmail} />;
+      return <LegalPageView current={`/${pageKey}`} content={content as LegalPageContent} contactEmail={contactEmail} />;
     case 'data-deletion':
     case 'security':
       return <TrustPageView content={content as ManagedTrustContent} contactEmail={contactEmail} />;
