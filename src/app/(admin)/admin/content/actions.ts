@@ -133,7 +133,7 @@ function revalidatePublicPage(pageKey: CmsPageKey, locale: CmsLocale): void {
 }
 
 function resolveActionLocale(value: unknown): CmsLocale {
-  if (value === undefined || value === null) return DEFAULT_CMS_LOCALE;
+  if (value === undefined) return DEFAULT_CMS_LOCALE;
   return assertCmsLocale(value);
 }
 

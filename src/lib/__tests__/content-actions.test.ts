@@ -55,26 +55,42 @@ describe('content action authorization', () => {
     vi.clearAllMocks();
   });
 
-  test('an unauthenticated caller cannot save a draft in any locale', async () => {
+  test('an unauthenticated caller is rejected by every content action', async () => {
     mockedOwner.mockResolvedValue(null);
-    const result = await saveDraftAction({
-      pageKey: 'features',
-      locale: 'en',
-      revision: 0,
-      values: {},
-    });
-    expect(result).toMatchObject({ ok: false, code: 'unauthorized' });
-    expect(mockedSave).not.toHaveBeenCalled();
-  });
 
-  test('an unauthenticated caller cannot publish or discard', async () => {
-    mockedOwner.mockResolvedValue(null);
-    const publish = await publishContentAction({ pageKey: 'features', revision: 1 });
-    const discard = await discardDraftAction({ pageKey: 'features', locale: 'en', revision: 1 });
-    expect(publish).toMatchObject({ ok: false, code: 'unauthorized' });
-    expect(discard).toMatchObject({ ok: false, code: 'unauthorized' });
+    const results = [
+      await saveDraftAction({ pageKey: 'features', locale: 'en', revision: 0, values: {} }),
+      await saveSeoDraftAction({ pageKey: 'features', locale: 'en', revision: 0, values: {} }),
+      await getPublicationReviewAction({ pageKey: 'features', locale: 'en', revision: 0 }),
+      await publishContentAction({ pageKey: 'features', locale: 'en', revision: 1 }),
+      await discardDraftAction({ pageKey: 'features', locale: 'en', revision: 1 }),
+    ];
+
+    for (const result of results) {
+      expect(result).toMatchObject({ ok: false, code: 'unauthorized' });
+    }
+    expect(mockedOwner).toHaveBeenCalledTimes(5);
+    expect(mockedSave).not.toHaveBeenCalled();
+    expect(mockedSaveSeo).not.toHaveBeenCalled();
+    expect(mockedReview).not.toHaveBeenCalled();
     expect(mockedPublish).not.toHaveBeenCalled();
     expect(mockedDiscard).not.toHaveBeenCalled();
+    expect(mockedEditorData).not.toHaveBeenCalled();
+    expect(mockedRevalidate).not.toHaveBeenCalled();
+  });
+
+  test('an unauthenticated caller cannot save a draft in any locale', async () => {
+    mockedOwner.mockResolvedValue(null);
+    for (const locale of [undefined, 'ar', 'en']) {
+      const result = await saveDraftAction({
+        pageKey: 'features',
+        locale,
+        revision: 0,
+        values: {},
+      });
+      expect(result).toMatchObject({ ok: false, code: 'unauthorized' });
+    }
+    expect(mockedSave).not.toHaveBeenCalled();
   });
 
   test('an authenticated owner reaches the service', async () => {
@@ -116,6 +132,27 @@ describe('content action locale contract', () => {
     );
   });
 
+  test('only an explicit ar or en locale reaches the service', async () => {
+    mockedSave.mockResolvedValue({
+      revision: 1,
+      publishedRevision: null,
+      values: {},
+      faqItems: null,
+      hasDraft: true,
+      hasPublished: false,
+      lastPublishedAt: null,
+    });
+    await saveDraftAction({ pageKey: 'features', locale: 'en', revision: 0, values: {} });
+    expect(mockedSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pageKey: 'features', locale: 'en', expectedRevision: 0 }),
+    );
+    await saveDraftAction({ pageKey: 'features', locale: 'ar', revision: 0, values: {} });
+    expect(mockedSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ locale: 'ar', expectedRevision: 0 }),
+    );
+    expect(mockedSave).toHaveBeenCalledTimes(2);
+  });
+
   test('each action threads an explicit locale to the service', async () => {
     mockedSaveSeo.mockResolvedValue({
       revision: 1,
@@ -153,8 +190,9 @@ describe('content action locale contract', () => {
     expect(mockedEditorData).toHaveBeenCalledWith('features', 'en');
   });
 
-  test('an unsupported locale fails closed without touching the service', async () => {
-    for (const locale of ['fr', '..', 42]) {
+  test('invalid locale values fail closed without touching the service', async () => {
+    const invalidLocales = [null, '', '   ', 'fr', 'EN', 'arabic', '..', 42, true, ['en'], {}];
+    for (const locale of invalidLocales) {
       const result = await saveDraftAction({
         pageKey: 'features',
         locale: locale as string,
@@ -165,13 +203,40 @@ describe('content action locale contract', () => {
     }
     expect(mockedSave).not.toHaveBeenCalled();
 
-    const publish = await publishContentAction({
+    for (const locale of [null, '', 'fr', 42]) {
+      const publish = await publishContentAction({
+        pageKey: 'features',
+        locale: locale as string,
+        revision: 1,
+      });
+      expect(publish).toMatchObject({ ok: false, code: 'invalid_data' });
+    }
+    expect(mockedPublish).not.toHaveBeenCalled();
+
+    const seo = await saveSeoDraftAction({
       pageKey: 'features',
-      locale: 'fr',
+      locale: null as unknown as string,
+      revision: 0,
+      values: {},
+    });
+    expect(seo).toMatchObject({ ok: false, code: 'invalid_data' });
+    const review = await getPublicationReviewAction({
+      pageKey: 'features',
+      locale: null as unknown as string,
+      revision: 0,
+    });
+    expect(review).toMatchObject({ ok: false, code: 'invalid_data' });
+    const discard = await discardDraftAction({
+      pageKey: 'features',
+      locale: null as unknown as string,
       revision: 1,
     });
-    expect(publish).toMatchObject({ ok: false, code: 'invalid_data' });
-    expect(mockedPublish).not.toHaveBeenCalled();
+    expect(discard).toMatchObject({ ok: false, code: 'invalid_data' });
+    expect(mockedSaveSeo).not.toHaveBeenCalled();
+    expect(mockedReview).not.toHaveBeenCalled();
+    expect(mockedDiscard).not.toHaveBeenCalled();
+    expect(mockedEditorData).not.toHaveBeenCalled();
+    expect(mockedRevalidate).not.toHaveBeenCalled();
   });
 
   test('an unknown page key fails closed without touching the service', async () => {

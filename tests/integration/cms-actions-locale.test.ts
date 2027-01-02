@@ -103,6 +103,22 @@ describe('content actions locale threading (database)', () => {
     expect(stored.rows.map((row) => row.locale)).toEqual(['ar']);
   });
 
+  test('a null locale is rejected and writes nothing, not even the Arabic default', async () => {
+    const result = await saveDraftAction({
+      pageKey: 'features',
+      locale: null as unknown as string,
+      revision: 0,
+      values: featureValues('ar', 'عنوان عربي'),
+    });
+    expect(result).toMatchObject({ ok: false, code: 'invalid_data' });
+
+    const stored = await pg.pool.query(
+      'select count(*)::int as count from content_sections where page_key = $1',
+      ['features'],
+    );
+    expect(stored.rows[0].count).toBe(0);
+  });
+
   test('Arabic and English drafts stay isolated with independent revisions', async () => {
     const ar = await saveDraftAction({
       pageKey: 'features',
