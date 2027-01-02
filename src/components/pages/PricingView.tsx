@@ -3,7 +3,10 @@ import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Section } from '@/components/ui/Section';
 import { TextLink } from '@/components/ui/TextLink';
-import { publicPlansUi } from '@/content/ar/plans';
+import { publicPlansUi as arPlansUi } from '@/content/ar/plans';
+import { publicPlansUi as enPlansUi } from '@/content/en/plans';
+import type { Locale } from '@/i18n/config';
+import { localizedHref } from '@/i18n/public-ui';
 import type { PricingContent } from '@/content/ar/pricing';
 import type { PublicPlan } from '@/lib/plans/model';
 import { site } from '@/lib/site';
@@ -11,11 +14,13 @@ import { PlanCard } from '@/components/pricing/PlanCard';
 
 export function PricingView({
   content,
-  plans = [],
+  plans = [], locale = 'ar',
 }: {
   content: PricingContent;
   plans?: PublicPlan[];
+  locale?: Locale;
 }) {
+  const publicPlansUi = locale === 'en' ? enPlansUi : arPlansUi;
   return (
     <>
       <PageHero title={content.hero.title} lead={content.hero.lead} />
@@ -42,7 +47,7 @@ export function PricingView({
               data-testid="published-plans"
             >
               {plans.map((plan) => (
-                <PlanCard key={plan.slug} plan={plan} />
+                <PlanCard key={plan.slug} plan={plan} locale={locale} />
               ))}
             </div>
           </Container>
@@ -70,13 +75,13 @@ export function PricingView({
               ))}
             </ul>
             <div className="mt-6 flex flex-wrap items-center gap-4">
-              <Button href="/join" size="lg">
-                {site.ctaLabel}
+              <Button href={localizedHref("/join", locale)} size="lg">
+                {locale === 'en' ? 'Request early access' : site.ctaLabel}
               </Button>
-              <TextLink href="/features">الميزات</TextLink>
+              <TextLink href={localizedHref('/features', locale)}>{locale === 'en' ? 'Features' : 'الميزات'}</TextLink>
             </div>
             <p className="mt-4 text-sm text-text-secondary">
-              لا يوجد دفع أو اشتراك في هذه المرحلة.
+              {locale === 'en' ? 'No payment or subscription at this stage.' : 'لا يوجد دفع أو اشتراك في هذه المرحلة.'}
             </p>
           </div>
 
@@ -93,7 +98,7 @@ export function PricingView({
         </Container>
       </Section>
 
-      <CtaBand
+      <CtaBand locale={locale}
         title={content.cta.title}
         body={content.cta.body}
         primary={content.cta.primaryCta}

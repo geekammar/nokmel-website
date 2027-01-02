@@ -1,3 +1,4 @@
+import { localizedHref } from '@/i18n/public-ui';
 import type { Locale } from '@/i18n/config';
 import { Button } from '@/components/ui/Button';
 import type { HomeContent } from '@/content/ar/home';
@@ -17,14 +18,14 @@ export function HeroContent({ hero, locale = 'ar' }: { hero: HomeContent['hero']
 
       <div className={styles.actions}>
         <Button
-          href={hero.primaryCta.href}
+          href={localizedHref(hero.primaryCta.href, locale)}
           size="md"
           className={`${styles.primaryCta} sm:min-h-[48px] sm:px-6 sm:text-lg`}
         >
           {hero.primaryCta.label}
         </Button>
         <Button
-          href={hero.secondaryCta.href}
+          href={localizedHref(hero.secondaryCta.href, locale)}
           variant="secondary"
           size="md"
           className={`${styles.secondaryCta} sm:min-h-[48px] sm:px-6 sm:text-base`}

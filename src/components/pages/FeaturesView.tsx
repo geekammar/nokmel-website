@@ -58,7 +58,7 @@ export function FeaturesView({ content, locale = 'ar' }: { content: FeaturesCont
         </Container>
       </Section>
 
-      <CtaBand title={content.cta.title} body={content.cta.body} primary={content.cta.primaryCta} />
+      <CtaBand locale={locale} title={content.cta.title} body={content.cta.body} primary={content.cta.primaryCta} />
     </>
   );
 }

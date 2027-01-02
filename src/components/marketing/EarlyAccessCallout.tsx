@@ -1,3 +1,5 @@
+import { localizedHref } from '@/i18n/public-ui';
+import type { Locale } from '@/i18n/config';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Section } from '@/components/ui/Section';
@@ -5,9 +7,10 @@ import { TextLink } from '@/components/ui/TextLink';
 import type { HomeContent } from '@/content/ar/home';
 
 export function EarlyAccessCallout({
-  content,
+  content, locale = 'ar',
 }: {
   content: HomeContent['pricingTeaser'];
+  locale?: Locale;
 }) {
   return (
     <Section tone="surface" spacing="compact" className="max-sm:!py-6">
@@ -18,11 +21,11 @@ export function EarlyAccessCallout({
             <p className="mt-2 leading-relaxed text-text-secondary">{content.body}</p>
           </div>
           <div className="mt-4 flex flex-row flex-wrap items-center gap-3 lg:mt-0 lg:shrink-0 lg:flex-col lg:items-end">
-            <Button href={content.primaryCta.href} size="lg">
+            <Button href={localizedHref(content.primaryCta.href, locale)} size="lg">
               {content.primaryCta.label}
             </Button>
             <TextLink
-              href={content.secondaryCta.href}
+              href={localizedHref(content.secondaryCta.href, locale)}
               className="inline-flex min-h-control items-center"
             >
               {content.secondaryCta.label}
