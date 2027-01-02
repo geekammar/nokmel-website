@@ -1,7 +1,9 @@
 import {
+  DEFAULT_CMS_LOCALE,
   extractPageValues,
   getPageDefinition,
   type CmsFaqItem,
+  type CmsLocale,
   type CmsPageContent,
   type CmsPageKey,
   type FieldDescriptor,
@@ -362,9 +364,10 @@ function seoChanges(
   pageKey: CmsPageKey,
   draft: SeoStoredValues,
   published: SeoStoredValues | null,
+  locale: CmsLocale = DEFAULT_CMS_LOCALE,
 ): PublicationReviewSeo {
-  const before = resolveEffectiveSeo(pageKey, published);
-  const after = resolveEffectiveSeo(pageKey, draft);
+  const before = resolveEffectiveSeo(pageKey, published, locale);
+  const after = resolveEffectiveSeo(pageKey, draft, locale);
   const fields: PublicationReviewSeoField[] = [];
 
   if (before.title !== after.title) {
@@ -428,6 +431,7 @@ export function buildPublicationReview(input: {
   draftFaq: readonly CmsFaqItem[] | null;
   publishedFaq: readonly CmsFaqItem[] | null;
   seo: { draft: SeoStoredValues; published: SeoStoredValues | null } | null;
+  locale?: CmsLocale;
   revision: number;
   publishedRevision: number | null;
   lastPublishedAt: string | null;
@@ -440,7 +444,7 @@ export function buildPublicationReview(input: {
     input.publishedContent,
   );
   const seo = input.seo
-    ? seoChanges(input.pageKey, input.seo.draft, input.seo.published)
+    ? seoChanges(input.pageKey, input.seo.draft, input.seo.published, input.locale)
     : null;
   const faq =
     input.pageKey === 'home' && input.draftFaq && input.publishedFaq

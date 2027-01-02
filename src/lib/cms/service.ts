@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
 import {
   CMS_PAGES,
-  DEFAULT_FAQ_FOR_RENDER,
-  DEFAULT_FAQ_ITEMS,
+  DEFAULT_CMS_LOCALE,
   assertCmsLocale,
   assertCmsPageKey,
   assertEditablePayloadSize,
@@ -12,9 +11,12 @@ import {
   buildSectionPayloads,
   cmsFaqItemsInputSchema,
   composePageContent,
+  defaultFaqForRender,
+  defaultFaqItems,
   defaultSectionPayloads,
   extractPageValues,
   getPageDefinition,
+  isLegalCmsPage,
   type CmsFaqItem,
   type CmsLocale,
   type CmsPageContent,
@@ -195,6 +197,14 @@ function logCmsFailure(operation: string, pageKey: string, error: unknown): void
   console.error(`[cms] ${operation} failed`, { pageKey, reason });
 }
 
+function assertSharedLegalStorageLocale(pageKey: CmsPageKey, locale: CmsLocale): void {
+  if (isLegalCmsPage(pageKey) && locale !== DEFAULT_CMS_LOCALE) {
+    throw new CmsValidationError(
+      'الصفحات القانونية مستند ثنائي اللغة مشترك: تُدار وتُعتمد وتُنشر تحت لغة التخزين الافتراضية فقط.',
+    );
+  }
+}
+
 function assertExpectedRevision(value: unknown): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 1_000_000) {
     throw new CmsValidationError('رقم إصدار المحتوى غير صالح.');
@@ -304,20 +314,22 @@ function composeValidated(
   pageKey: CmsPageKey,
   payloads: Record<string, Record<string, unknown>>,
   faq: readonly { question: string; answer: string }[],
+  locale: CmsLocale = DEFAULT_CMS_LOCALE,
 ): CmsPageContent[CmsPageKey] {
   try {
-    return composePageContent(pageKey, payloads, faq);
+    return composePageContent(pageKey, payloads, faq, locale);
   } catch (error) {
     if (error instanceof ZodError) throw new CmsValidationError();
     throw error;
   }
 }
 
-function defaultPageContent<K extends CmsPageKey>(pageKey: K): CmsPageContent[K] {
+function defaultPageContent<K extends CmsPageKey>(pageKey: K, locale: CmsLocale): CmsPageContent[K] {
   return composeValidated(
     pageKey,
-    defaultSectionPayloads(pageKey),
-    DEFAULT_FAQ_FOR_RENDER,
+    defaultSectionPayloads(pageKey, locale),
+    defaultFaqForRender(locale),
+    locale,
   ) as unknown as CmsPageContent[K];
 }
 
@@ -325,7 +337,7 @@ function seoRow(rows: readonly SectionRow[]): SeoPayloadRow | undefined {
   return rows.find((row) => row.sectionKey === CMS_SEO_SECTION_KEY);
 }
 
-function editorSeoData(pageKey: CmsPageKey, row: SeoPayloadRow | undefined): EditorSeoData {
+function editorSeoData(pageKey: CmsPageKey, row: SeoPayloadRow | undefined, locale: CmsLocale): EditorSeoData {
   const draftPresent = row?.draftPayload !== null && row?.draftPayload !== undefined;
   const publishedPresent = row?.publishedPayload !== null && row?.publishedPayload !== undefined;
   const draftParsed = draftPresent ? parseStoredSeo(row?.draftPayload) : null;
@@ -334,9 +346,9 @@ function editorSeoData(pageKey: CmsPageKey, row: SeoPayloadRow | undefined): Edi
   const publishedStored = publishedParsed?.ok ? publishedParsed.value : null;
   const baseStored = draftStored ?? publishedStored;
   return {
-    values: seoFormValuesFromStored(pageKey, baseStored),
-    effectiveDraft: resolveEffectiveSeo(pageKey, baseStored),
-    effectivePublished: resolveEffectiveSeo(pageKey, publishedStored),
+    values: seoFormValuesFromStored(pageKey, baseStored, locale),
+    effectiveDraft: resolveEffectiveSeo(pageKey, baseStored, locale),
+    effectivePublished: resolveEffectiveSeo(pageKey, publishedStored, locale),
     hasDraft: draftPresent,
     hasPublished: publishedPresent,
     invalidDraft: draftPresent && !draftParsed?.ok,
@@ -344,17 +356,17 @@ function editorSeoData(pageKey: CmsPageKey, row: SeoPayloadRow | undefined): Edi
   };
 }
 
-function publishedSeo(pageKey: CmsPageKey, rows: readonly PublishedSectionRow[]): EffectiveSeo {
+function publishedSeo(pageKey: CmsPageKey, rows: readonly PublishedSectionRow[], locale: CmsLocale): EffectiveSeo {
   const row = rows.find((candidate) => candidate.sectionKey === CMS_SEO_SECTION_KEY);
   if (row?.publishedPayload === null || row?.publishedPayload === undefined) {
-    return resolveEffectiveSeo(pageKey, null);
+    return resolveEffectiveSeo(pageKey, null, locale);
   }
   const parsed = parseStoredSeo(row.publishedPayload);
   if (!parsed.ok) {
     console.error('[cms] public-seo invalid', { pageKey });
-    return resolveEffectiveSeo(pageKey, null);
+    return resolveEffectiveSeo(pageKey, null, locale);
   }
-  return resolveEffectiveSeo(pageKey, parsed.value);
+  return resolveEffectiveSeo(pageKey, parsed.value, locale);
 }
 
 function reviewSeoValues(
@@ -439,6 +451,7 @@ export async function getEditorPageData(
   try {
     pageKey = assertCmsPageKey(rawPageKey);
     locale = assertCmsLocale(rawLocale);
+    assertSharedLegalStorageLocale(pageKey, locale);
   } catch {
     return { status: 'invalid', message: 'صفحة محتوى أو لغة غير معروفة.' };
   }
@@ -491,9 +504,9 @@ export async function getEditorPageData(
       pageKey === 'home'
         ? faqRows.length > 0
           ? draftFaqItems(faqRows)
-          : DEFAULT_FAQ_ITEMS.map((item) => ({ ...item }))
+          : defaultFaqItems(locale)
         : undefined;
-    const content = composePageContent(pageKey, overrides, faq);
+    const content = composePageContent(pageKey, overrides, faq, locale);
     const values = extractPageValues(pageKey, content);
     const hasDraft =
       rows.some((row) => row.draftPayload !== null) ||
@@ -508,7 +521,7 @@ export async function getEditorPageData(
         publishedRevision: currentPublishedRevision(rows),
         values,
         faqItems: pageKey === 'home' ? (faq ?? []) : null,
-        seo: editorSeoData(pageKey, seoRow(rows)),
+        seo: editorSeoData(pageKey, seoRow(rows), locale),
         hasDraft,
         hasPublished: hasPublishedContent(rows, faqRows),
         lastPublishedAt: lastPublished(rows, faqRows),
@@ -530,9 +543,10 @@ export async function getPublishedPageBundle<K extends CmsPageKey>(
 ): Promise<PublishedPageBundle<K>> {
   const pageKey = assertCmsPageKey(rawPageKey);
   const locale = assertCmsLocale(rawLocale);
+  assertSharedLegalStorageLocale(pageKey, locale);
   const fallback = {
-    content: defaultPageContent(pageKey),
-    seo: resolveEffectiveSeo(pageKey, null),
+    content: defaultPageContent(pageKey, locale),
+    seo: resolveEffectiveSeo(pageKey, null, locale),
   } as unknown as PublishedPageBundle<K>;
 
   if (!options.db && !process.env.DATABASE_URL?.trim()) {
@@ -566,11 +580,11 @@ export async function getPublishedPageBundle<K extends CmsPageKey>(
     return fallback;
   }
 
-  const seo = publishedSeo(pageKey, snapshot.sectionRows);
+  const seo = publishedSeo(pageKey, snapshot.sectionRows, locale);
   let content: CmsPageContent[CmsPageKey];
   try {
     const overrides = effectiveSectionPayloads(snapshot.sectionRows, 'published');
-    let faqForRender = DEFAULT_FAQ_FOR_RENDER;
+    let faqForRender = defaultFaqForRender(locale);
 
     if (pageKey === 'home' && snapshot.faqRows.length > 0) {
       const publishedItems = publishedFaqItems(snapshot.faqRows);
@@ -579,10 +593,10 @@ export async function getPublishedPageBundle<K extends CmsPageKey>(
       faqForRender = visible.map(({ question, answer }) => ({ question, answer }));
     }
 
-    content = composeValidated(pageKey, overrides, faqForRender) as CmsPageContent[CmsPageKey];
+    content = composeValidated(pageKey, overrides, faqForRender, locale) as CmsPageContent[CmsPageKey];
   } catch (error) {
     logCmsFailure('public-load', pageKey, error);
-    content = defaultPageContent(pageKey) as CmsPageContent[CmsPageKey];
+    content = defaultPageContent(pageKey, locale) as CmsPageContent[CmsPageKey];
   }
 
   return { content, seo } as PublishedPageBundle<K>;
@@ -613,6 +627,7 @@ export async function getPreviewPageContent<K extends CmsPageKey>(
 ): Promise<CmsPageContent[K]> {
   const pageKey = assertCmsPageKey(rawPageKey);
   const locale = assertCmsLocale(rawLocale);
+  assertSharedLegalStorageLocale(pageKey, locale);
   const db = resolveDb(options);
 
   try {
@@ -630,7 +645,7 @@ export async function getPreviewPageContent<K extends CmsPageKey>(
     );
 
     const overrides = effectiveSectionPayloads(snapshot.sectionRows, 'draft');
-    let faqForRender = DEFAULT_FAQ_FOR_RENDER;
+    let faqForRender = defaultFaqForRender(locale);
 
     if (pageKey === 'home' && snapshot.faqRows.length > 0) {
       const items = draftFaqItems(snapshot.faqRows);
@@ -640,7 +655,7 @@ export async function getPreviewPageContent<K extends CmsPageKey>(
         .map(({ question, answer }) => ({ question, answer }));
     }
 
-    return composeValidated(pageKey, overrides, faqForRender) as unknown as CmsPageContent[K];
+    return composeValidated(pageKey, overrides, faqForRender, locale) as unknown as CmsPageContent[K];
   } catch (error) {
     if (error instanceof CmsError) throw error;
     if (postgresErrorCode(error) === '42P01') throw new CmsNotMigratedError();
@@ -654,6 +669,7 @@ export async function getPublicationReview(
 ): Promise<PublicationReview> {
   const pageKey = assertCmsPageKey(args.pageKey);
   const locale = assertCmsLocale(args.locale);
+  assertSharedLegalStorageLocale(pageKey, locale);
   const expectedRevision = assertExpectedRevision(args.expectedRevision);
   const db = resolveDb(options);
 
@@ -681,24 +697,26 @@ export async function getPublicationReview(
       pageKey === 'home'
         ? faqRows.length > 0
           ? draftFaqItems(faqRows)
-          : DEFAULT_FAQ_ITEMS.map((item) => ({ ...item }))
+          : defaultFaqItems(locale)
         : null;
     const publishedFaq =
       pageKey === 'home'
         ? faqRows.some((row) => row.publishedQuestion !== null)
           ? publishedReviewFaqItems(faqRows)
-          : DEFAULT_FAQ_ITEMS.map((item) => ({ ...item }))
+          : defaultFaqItems(locale)
         : null;
 
     const draftContent = composeValidated(
       pageKey,
       effectiveSectionPayloads(rows, 'draft'),
-      (draftFaq ?? DEFAULT_FAQ_ITEMS).map(({ question, answer }) => ({ question, answer })),
+      (draftFaq ?? defaultFaqItems(locale)).map(({ question, answer }) => ({ question, answer })),
+      locale,
     );
     const publishedContent = composeValidated(
       pageKey,
       effectiveSectionPayloads(rows, 'published'),
-      (publishedFaq ?? DEFAULT_FAQ_ITEMS).map(({ question, answer }) => ({ question, answer })),
+      (publishedFaq ?? defaultFaqItems(locale)).map(({ question, answer }) => ({ question, answer })),
+      locale,
     );
 
     return buildPublicationReview({
@@ -708,6 +726,7 @@ export async function getPublicationReview(
       draftFaq,
       publishedFaq,
       seo,
+      locale,
       revision,
       publishedRevision: currentPublishedRevision(rows),
       lastPublishedAt: lastPublished(rows, faqRows),
@@ -739,6 +758,7 @@ export async function savePageDraft(
 ): Promise<SaveDraftResult> {
   const pageKey = assertCmsPageKey(args.pageKey);
   const locale = assertCmsLocale(args.locale);
+  assertSharedLegalStorageLocale(pageKey, locale);
   const expectedRevision = assertExpectedRevision(args.expectedRevision);
 
   if (pageKey === 'home') {
@@ -753,13 +773,14 @@ export async function savePageDraft(
   assertEditablePayloadSize(args.values);
   const parsedFaq =
     pageKey === 'home' ? cmsFaqItemsInputSchema.parse(args.faqItems) : undefined;
-  const sectionPayloads = buildSectionPayloads(pageKey, args.values);
+  const sectionPayloads = buildSectionPayloads(pageKey, args.values, locale);
   const parsedValues = extractPageValues(
     pageKey,
     composeValidated(
       pageKey,
       sectionPayloads,
       parsedFaq?.map(({ question, answer }) => ({ question, answer })) ?? [],
+      locale,
     ),
   );
 
@@ -827,6 +848,7 @@ export async function saveSeoDraft(
 ): Promise<SaveSeoResult> {
   const pageKey = assertCmsPageKey(args.pageKey);
   const locale = assertCmsLocale(args.locale);
+  assertSharedLegalStorageLocale(pageKey, locale);
   const expectedRevision = assertExpectedRevision(args.expectedRevision);
   const seoValues = buildSeoPayloadFromForm(args.values);
   assertEditablePayloadSize(seoValues);
@@ -869,12 +891,27 @@ export async function saveSeoDraft(
       seo: editorSeoData(pageKey, {
         draftPayload: seoValues,
         publishedPayload: existingSeo?.publishedPayload ?? null,
-      }),
+      }, locale),
       hasDraft: true,
       hasPublished: hasPublishedContent(rows, faqRows),
       lastPublishedAt: lastPublished(rows, faqRows),
     };
   });
+}
+
+async function assertFaqIdsFreeAcrossLocales(
+  tx: QueryDb,
+  locale: CmsLocale,
+  ids: readonly string[],
+): Promise<void> {
+  if (ids.length === 0) return;
+  const conflicts = await tx
+    .select({ id: faqItems.id })
+    .from(faqItems)
+    .where(and(inArray(faqItems.id, ids), ne(faqItems.locale, locale)));
+  if (conflicts.length > 0) {
+    throw new CmsValidationError('معرّف سؤال مستخدم في لغة أخرى. اختر معرّفًا مختلفًا لكل لغة.');
+  }
 }
 
 async function syncFaqDrafts(
@@ -884,18 +921,42 @@ async function syncFaqDrafts(
   existingRows: FaqRow[],
   now: Date,
 ): Promise<CmsFaqItem[]> {
-  const defaultIds = new Set(DEFAULT_FAQ_ITEMS.map((item) => item.id));
+  const defaultIds = new Set(defaultFaqItems(locale).map((item) => item.id));
   const existing = new Map(existingRows.map((row) => [row.id, row]));
   const seen = new Set<string>();
-  const saved: CmsFaqItem[] = [];
+  type PlannedFaqWrite = {
+    id: string;
+    item: { question: string; answer: string; visible: boolean };
+    existingRow: FaqRow | undefined;
+  };
+  const planned: PlannedFaqWrite[] = [];
 
-  for (const [index, item] of items.entries()) {
+  for (const item of items) {
     let id = item.id;
     if (id) {
       if (seen.has(id)) throw new CmsValidationError('معرّف سؤال مكرر.');
       seen.add(id);
       const row = existing.get(id);
-      if (row) {
+      if (!row && !defaultIds.has(id)) {
+        throw new CmsValidationError('معرّف سؤال غير معروف.');
+      }
+      planned.push({ id, item, existingRow: row });
+    } else {
+      id = `faq-${randomUUID()}`;
+      seen.add(id);
+      planned.push({ id, item, existingRow: undefined });
+    }
+  }
+
+  const insertedIds = planned
+    .filter((write) => !write.existingRow)
+    .map((write) => write.id);
+  await assertFaqIdsFreeAcrossLocales(tx, locale, insertedIds);
+
+  try {
+    for (const [index, write] of planned.entries()) {
+      const { id, item, existingRow } = write;
+      if (existingRow) {
         await tx
           .update(faqItems)
           .set({
@@ -907,7 +968,7 @@ async function syncFaqDrafts(
             updatedAt: now,
           })
           .where(eq(faqItems.id, id));
-      } else if (defaultIds.has(id)) {
+      } else {
         await tx.insert(faqItems).values({
           id,
           locale,
@@ -917,38 +978,33 @@ async function syncFaqDrafts(
           draftVisible: item.visible,
           updatedAt: now,
         });
-      } else {
-        throw new CmsValidationError('معرّف سؤال غير معروف.');
       }
-    } else {
-      id = `faq-${randomUUID()}`;
-      seen.add(id);
-      await tx.insert(faqItems).values({
-        id,
-        locale,
-        draftQuestion: item.question,
-        draftAnswer: item.answer,
-        draftSortOrder: index,
-        draftVisible: item.visible,
-        updatedAt: now,
-      });
     }
-    saved.push({ id, question: item.question, answer: item.answer, visible: item.visible });
+
+    for (const row of existingRows) {
+      if (seen.has(row.id)) continue;
+      if (row.publishedQuestion !== null) {
+        await tx
+          .update(faqItems)
+          .set({ draftDeleted: true, updatedAt: now })
+          .where(eq(faqItems.id, row.id));
+      } else {
+        await tx.delete(faqItems).where(eq(faqItems.id, row.id));
+      }
+    }
+  } catch (error) {
+    if (postgresErrorCode(error) === '23505') {
+      throw new CmsValidationError('معرّف سؤال مستخدم في لغة أخرى. اختر معرّفًا مختلفًا لكل لغة.');
+    }
+    throw error;
   }
 
-  for (const row of existingRows) {
-    if (seen.has(row.id)) continue;
-    if (row.publishedQuestion !== null) {
-      await tx
-        .update(faqItems)
-        .set({ draftDeleted: true, updatedAt: now })
-        .where(eq(faqItems.id, row.id));
-    } else {
-      await tx.delete(faqItems).where(eq(faqItems.id, row.id));
-    }
-  }
-
-  return saved;
+  return planned.map(({ id, item }) => ({
+    id,
+    question: item.question,
+    answer: item.answer,
+    visible: item.visible,
+  }));
 }
 
 export async function publishPageContent(
@@ -957,6 +1013,7 @@ export async function publishPageContent(
 ): Promise<PublishResult> {
   const pageKey = assertCmsPageKey(args.pageKey);
   const locale = assertCmsLocale(args.locale);
+  assertSharedLegalStorageLocale(pageKey, locale);
   const expectedRevision = assertExpectedRevision(args.expectedRevision);
   const db = resolveDb(options);
 
@@ -982,7 +1039,7 @@ export async function publishPageContent(
     }
 
     const overrides = effectiveSectionPayloads(rows, 'draft');
-    let faqForRender = DEFAULT_FAQ_FOR_RENDER;
+    let faqForRender = defaultFaqForRender(locale);
     let draftFaqs: CmsFaqItem[] | null = null;
     if (pageKey === 'home') {
       if (faqRows.length > 0) {
@@ -994,7 +1051,7 @@ export async function publishPageContent(
       }
     }
 
-    composeValidated(pageKey, overrides, faqForRender);
+    composeValidated(pageKey, overrides, faqForRender, locale);
 
     const now = new Date();
     for (const row of rows) {
@@ -1049,6 +1106,7 @@ export async function discardPageDraft(
 ): Promise<DiscardResult> {
   const pageKey = assertCmsPageKey(args.pageKey);
   const locale = assertCmsLocale(args.locale);
+  assertSharedLegalStorageLocale(pageKey, locale);
   const expectedRevision = assertExpectedRevision(args.expectedRevision);
   const db = resolveDb(options);
 

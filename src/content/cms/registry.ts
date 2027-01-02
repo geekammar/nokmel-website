@@ -5,7 +5,12 @@ import { home, homeContentSchema, type HomeContent } from '@/content/ar/home';
 import { join, joinContentSchema, type JoinContent } from '@/content/ar/join';
 import { legal, legalContentSchema, type LegalContent } from '@/content/ar/legal';
 import { pricing, pricingContentSchema, type PricingContent } from '@/content/ar/pricing';
+import { contact as englishContact } from '@/content/en/contact';
+import { features as englishFeatures } from '@/content/en/features';
+import { home as englishHome } from '@/content/en/home';
+import { join as englishJoin } from '@/content/en/join';
 import { englishLegal } from '@/content/en/legal';
+import { pricing as englishPricing } from '@/content/en/pricing';
 import { deletionContent, securityContent, type TrustContent } from '@/content/trust';
 import { defaultLegalPublication, legalPublicationSchema, type LegalPublication } from '@/content/legal-publication';
 import { CmsValidationError } from '@/lib/cms/errors';
@@ -26,7 +31,7 @@ import { CmsValidationError } from '@/lib/cms/errors';
  * editor for field metadata and by the server for validation.
  */
 
-export const CMS_LOCALES = ['ar'] as const;
+export const CMS_LOCALES = ['ar', 'en'] as const;
 export type CmsLocale = (typeof CMS_LOCALES)[number];
 export const DEFAULT_CMS_LOCALE: CmsLocale = 'ar';
 
@@ -226,6 +231,31 @@ const ctaLabel = (key: string, label: string): TextFieldDescriptor =>
 const itemLabel = (prefix: string) => (index: number) => `${prefix} ${index + 1}`;
 
 export const LEGAL_PAGE_KEYS = ['privacy', 'terms', 'data-deletion', 'security'] as const;
+
+export type LegalCmsPageKey = (typeof LEGAL_PAGE_KEYS)[number];
+
+export function isLegalCmsPage(pageKey: CmsPageKey): pageKey is LegalCmsPageKey {
+  return (LEGAL_PAGE_KEYS as readonly string[]).includes(pageKey);
+}
+
+/**
+ * Marketing pages have fully localized default content. Legal pages stay
+ * shared: one bilingual document with one approval record, so their defaults
+ * do not depend on the storage locale.
+ */
+const MARKETING_CONTENT_BY_LOCALE: Record<
+  CmsLocale,
+  {
+    home: HomeContent;
+    features: FeaturesContent;
+    pricing: PricingContent;
+    join: JoinContent;
+    contact: ContactContent;
+  }
+> = {
+  ar: { home, features, pricing, join, contact },
+  en: { home: englishHome, features: englishFeatures, pricing: englishPricing, join: englishJoin, contact: englishContact },
+};
 
 function legalLanguageSection(key: string, label: string, length: number): SectionDefinition {
   return {
@@ -592,53 +622,54 @@ export function getSectionDefinition(
   return section;
 }
 
-function sectionDefaults(pageKey: CmsPageKey): SectionPayloadMap {
+function sectionDefaults(pageKey: CmsPageKey, locale: CmsLocale): SectionPayloadMap {
+  const localized = MARKETING_CONTENT_BY_LOCALE[locale];
   switch (pageKey) {
     case 'home':
       return {
-        hero: home.hero,
-        showcase: home.showcase,
-        problems: home.problems,
-        capabilities: home.capabilities,
-        steps: home.steps,
-        pricingTeaser: home.pricingTeaser,
-        faq: { title: home.faq.title },
-        finalCta: home.finalCta,
+        hero: localized.home.hero,
+        showcase: localized.home.showcase,
+        problems: localized.home.problems,
+        capabilities: localized.home.capabilities,
+        steps: localized.home.steps,
+        pricingTeaser: localized.home.pricingTeaser,
+        faq: { title: localized.home.faq.title },
+        finalCta: localized.home.finalCta,
       };
     case 'features':
       return {
-        hero: features.hero,
-        workflows: features.workflows,
-        planned: features.planned,
-        cta: features.cta,
+        hero: localized.features.hero,
+        workflows: localized.features.workflows,
+        planned: localized.features.planned,
+        cta: localized.features.cta,
       };
     case 'pricing':
       return {
-        hero: pricing.hero,
-        earlyAccess: pricing.earlyAccess,
-        transparency: pricing.transparency,
-        noPurchase: pricing.noPurchase,
-        cta: pricing.cta,
+        hero: localized.pricing.hero,
+        earlyAccess: localized.pricing.earlyAccess,
+        transparency: localized.pricing.transparency,
+        noPurchase: localized.pricing.noPurchase,
+        cta: localized.pricing.cta,
       };
     case 'join':
       return {
-        hero: join.hero,
+        hero: localized.join.hero,
         form: {
-          formTitle: join.formTitle,
-          disabledNotice: join.disabledNotice,
-          submit: join.submit,
-          privacyNote: join.privacyNote,
+          formTitle: localized.join.formTitle,
+          disabledNotice: localized.join.disabledNotice,
+          submit: localized.join.submit,
+          privacyNote: localized.join.privacyNote,
         },
       };
     case 'contact':
       return {
-        hero: contact.hero,
+        hero: localized.contact.hero,
         channels: {
-          channelsTitle: contact.channelsTitle,
-          emptyNote: contact.emptyNote,
-          channels: contact.channels,
+          channelsTitle: localized.contact.channelsTitle,
+          emptyNote: localized.contact.emptyNote,
+          channels: localized.contact.channels,
         },
-        joinSuggestion: contact.joinSuggestion,
+        joinSuggestion: localized.contact.joinSuggestion,
       };
     case 'privacy':
       return { legal: legal.privacy, en: englishLegal.privacy, publication: defaultLegalPublication };
@@ -651,27 +682,43 @@ function sectionDefaults(pageKey: CmsPageKey): SectionPayloadMap {
   }
 }
 
-export const DEFAULT_FAQ_ITEMS: readonly CmsFaqItem[] = home.faq.items.map((item, index) => ({
-  id: `faq-default-${index + 1}`,
-  question: item.question,
-  answer: item.answer,
-  visible: true,
-}));
+export function defaultFaqItemId(locale: CmsLocale, index: number): string {
+  return locale === DEFAULT_CMS_LOCALE ? `faq-default-${index + 1}` : `faq-default-${locale}-${index + 1}`;
+}
+
+export function defaultFaqItems(locale: CmsLocale = DEFAULT_CMS_LOCALE): CmsFaqItem[] {
+  return MARKETING_CONTENT_BY_LOCALE[locale].home.faq.items.map((item, index) => ({
+    id: defaultFaqItemId(locale, index),
+    question: item.question,
+    answer: item.answer,
+    visible: true,
+  }));
+}
+
+export const DEFAULT_FAQ_ITEMS: readonly CmsFaqItem[] = defaultFaqItems(DEFAULT_CMS_LOCALE);
 
 export const DEFAULT_FAQ_FOR_RENDER = DEFAULT_FAQ_ITEMS.map(({ question, answer }) => ({
   question,
   answer,
 }));
 
-export function defaultSectionPayloads(pageKey: CmsPageKey): SectionPayloadMap {
-  return structuredClone(sectionDefaults(pageKey));
+export function defaultFaqForRender(locale: CmsLocale = DEFAULT_CMS_LOCALE): readonly { question: string; answer: string }[] {
+  return defaultFaqItems(locale).map(({ question, answer }) => ({ question, answer }));
+}
+
+export function defaultSectionPayloads(
+  pageKey: CmsPageKey,
+  locale: CmsLocale = DEFAULT_CMS_LOCALE,
+): SectionPayloadMap {
+  return structuredClone(sectionDefaults(pageKey, locale));
 }
 
 export function defaultSectionPayload(
   pageKey: CmsPageKey,
   sectionKey: string,
+  locale: CmsLocale = DEFAULT_CMS_LOCALE,
 ): SectionPayload {
-  const payload = sectionDefaults(pageKey)[sectionKey];
+  const payload = sectionDefaults(pageKey, locale)[sectionKey];
   if (!payload) throw new CmsValidationError('قسم محتوى غير معروف.');
   return structuredClone(payload);
 }
@@ -858,10 +905,11 @@ export function buildSectionPayload(
   pageKey: CmsPageKey,
   sectionKey: string,
   values: unknown,
+  locale: CmsLocale = DEFAULT_CMS_LOCALE,
 ): SectionPayload {
   const section = getSectionDefinition(pageKey, sectionKey);
   const parsed = sectionEditableSchema(section).parse(values);
-  const base = defaultSectionPayload(pageKey, sectionKey);
+  const base = defaultSectionPayload(pageKey, sectionKey, locale);
   for (const field of section.fields) writeField(field, base, parsed);
   return base;
 }
@@ -869,13 +917,14 @@ export function buildSectionPayload(
 export function buildSectionPayloads(
   pageKey: CmsPageKey,
   values: unknown,
+  locale: CmsLocale = DEFAULT_CMS_LOCALE,
 ): SectionPayloadMap {
   const parsed = pageEditableSchema(pageKey).parse(values) as EditablePageValues;
   const page = getPageDefinition(pageKey);
   return Object.fromEntries(
     page.sections.map((section) => [
       section.key,
-      buildSectionPayload(pageKey, section.key, parsed[section.key]),
+      buildSectionPayload(pageKey, section.key, parsed[section.key], locale),
     ]),
   );
 }
@@ -990,26 +1039,27 @@ function assertCapabilityStructure(
   });
 }
 
-function assertPageInvariants(pageKey: CmsPageKey, content: CmsPageContent[CmsPageKey]): void {
+function assertPageInvariants(pageKey: CmsPageKey, content: CmsPageContent[CmsPageKey], locale: CmsLocale): void {
   assertCtaLinks(content);
+  const localized = MARKETING_CONTENT_BY_LOCALE[locale];
   if (pageKey === 'home') {
     const value = content as HomeContent;
-    assertCapabilityStructure(value.capabilities.items, home.capabilities.items);
+    assertCapabilityStructure(value.capabilities.items, localized.home.capabilities.items);
   }
   if (pageKey === 'features') {
     const value = content as FeaturesContent;
-    assertCapabilityStructure(value.workflows.items, features.workflows.items);
-    assertCapabilityStructure(value.planned.items, features.planned.items);
+    assertCapabilityStructure(value.workflows.items, localized.features.workflows.items);
+    assertCapabilityStructure(value.planned.items, localized.features.planned.items);
   }
   if (pageKey === 'join') {
     const value = content as JoinContent;
-    if (JSON.stringify(value.fields) !== JSON.stringify(join.fields)) {
+    if (JSON.stringify(value.fields) !== JSON.stringify(localized.join.fields)) {
       throw new CmsValidationError('لا يمكن تعديل بنية حقول الانضمام.');
     }
   }
   if (pageKey === 'contact') {
     const value = content as ContactContent;
-    if (JSON.stringify(value.channels) !== JSON.stringify(contact.channels)) {
+    if (JSON.stringify(value.channels) !== JSON.stringify(localized.contact.channels)) {
       throw new CmsValidationError('لا يمكن تعديل قنوات التواصل من المحتوى.');
     }
   }
@@ -1023,43 +1073,53 @@ export function composePageContent(
   pageKey: 'home',
   sectionPayloads: SectionPayloadMap,
   faqItems?: readonly { question: string; answer: string }[],
+  locale?: CmsLocale,
 ): HomeContent;
 export function composePageContent(
   pageKey: 'features',
   sectionPayloads: SectionPayloadMap,
   faqItems?: readonly { question: string; answer: string }[],
+  locale?: CmsLocale,
 ): FeaturesContent;
 export function composePageContent(
   pageKey: 'pricing',
   sectionPayloads: SectionPayloadMap,
   faqItems?: readonly { question: string; answer: string }[],
+  locale?: CmsLocale,
 ): PricingContent;
 export function composePageContent(
   pageKey: 'join',
   sectionPayloads: SectionPayloadMap,
   faqItems?: readonly { question: string; answer: string }[],
+  locale?: CmsLocale,
 ): JoinContent;
 export function composePageContent(
   pageKey: 'contact',
   sectionPayloads: SectionPayloadMap,
   faqItems?: readonly { question: string; answer: string }[],
+  locale?: CmsLocale,
 ): ContactContent;
 export function composePageContent(
   pageKey: 'privacy' | 'terms',
   sectionPayloads: SectionPayloadMap,
   faqItems?: readonly { question: string; answer: string }[],
+  locale?: CmsLocale,
 ): LegalPageContent;
 export function composePageContent(
   pageKey: CmsPageKey,
   sectionPayloads: SectionPayloadMap,
   faqItems?: readonly { question: string; answer: string }[],
+  locale?: CmsLocale,
 ): CmsPageContent[CmsPageKey];
 export function composePageContent(
   pageKey: CmsPageKey,
   sectionPayloads: SectionPayloadMap,
   faqItems?: readonly { question: string; answer: string }[],
+  locale?: CmsLocale,
 ): CmsPageContent[CmsPageKey] {
-  const defaults = sectionDefaults(pageKey);
+  const resolvedLocale = locale ?? DEFAULT_CMS_LOCALE;
+  const localized = MARKETING_CONTENT_BY_LOCALE[resolvedLocale];
+  const defaults = sectionDefaults(pageKey, resolvedLocale);
   const merged: SectionPayloadMap = {};
   for (const [sectionKey, defaultValue] of Object.entries(defaults)) {
     const override = sectionPayloads[sectionKey];
@@ -1069,9 +1129,9 @@ export function composePageContent(
   let content: CmsPageContent[CmsPageKey];
   switch (pageKey) {
     case 'home': {
-      const items = faqItems?.length ? faqItems : DEFAULT_FAQ_FOR_RENDER;
+      const items = faqItems?.length ? faqItems : defaultFaqForRender(resolvedLocale);
       content = homeContentSchema.parse({
-        ...home,
+        ...localized.home,
         hero: merged.hero,
         showcase: merged.showcase,
         problems: merged.problems,
@@ -1088,7 +1148,7 @@ export function composePageContent(
     }
     case 'features':
       content = featuresContentSchema.parse({
-        ...features,
+        ...localized.features,
         hero: merged.hero,
         workflows: merged.workflows,
         planned: merged.planned,
@@ -1097,7 +1157,7 @@ export function composePageContent(
       break;
     case 'pricing':
       content = pricingContentSchema.parse({
-        ...pricing,
+        ...localized.pricing,
         hero: merged.hero,
         earlyAccess: merged.earlyAccess,
         transparency: merged.transparency,
@@ -1107,19 +1167,19 @@ export function composePageContent(
       break;
     case 'join':
       content = joinContentSchema.parse({
-        ...join,
+        ...localized.join,
         hero: merged.hero,
         ...merged.form,
-        fields: join.fields,
+        fields: localized.join.fields,
       });
       break;
     case 'contact':
       content = contactContentSchema.parse({
-        ...contact,
+        ...localized.contact,
         hero: merged.hero,
         channelsTitle: (merged.channels as { channelsTitle: string }).channelsTitle,
         emptyNote: (merged.channels as { emptyNote: string }).emptyNote,
-        channels: contact.channels,
+        channels: localized.contact.channels,
         joinSuggestion: merged.joinSuggestion,
       });
       break;
@@ -1149,7 +1209,7 @@ export function composePageContent(
     }
   }
 
-  assertPageInvariants(pageKey, content);
+  assertPageInvariants(pageKey, content, resolvedLocale);
   return content;
 }
 

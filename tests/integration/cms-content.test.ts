@@ -76,7 +76,7 @@ describe('CMS migration and persistence', () => {
   });
 
   test('rejects unsupported locale and unknown pages', async () => {
-    await expect(getPublishedPageContent('home', 'en', { db: pg.db })).rejects.toThrow(
+    await expect(getPublishedPageContent('home', 'fr', { db: pg.db })).rejects.toThrow(
       CmsValidationError,
     );
     await expect(
