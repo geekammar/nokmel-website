@@ -23,7 +23,7 @@ export function ContactView({
   const email = effectiveChannels.find((channel) => channel.type === 'email');
   return (
     <>
-      <PageHero title={content.hero.title} lead={content.hero.lead === 'هنا ستُنشر وسائل التواصل الرسمية الخاصة بموقع نكمّل.' ? 'راسلنا للاستفسارات المتعلقة بنكمّل أو طلبات الخصوصية والدعم.' : content.hero.lead} />
+      <PageHero title={content.hero.title} lead={locale === 'ar' && content.hero.lead === 'هنا ستُنشر وسائل التواصل الرسمية الخاصة بموقع نكمّل.' ? 'راسلنا للاستفسارات المتعلقة بنكمّل أو طلبات الخصوصية والدعم.' : content.hero.lead} />
 
       <Section spacing="compact">
         <Container className="flex max-w-3xl flex-col gap-6">
@@ -71,7 +71,7 @@ export function ContactView({
         </Container>
       </Section>
 
-      <CtaBand
+      <CtaBand locale={locale}
         title={content.joinSuggestion.title}
         body={content.joinSuggestion.body}
         primary={content.joinSuggestion.primaryCta}

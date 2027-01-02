@@ -8,7 +8,6 @@ import type { EffectiveSeo } from '@/content/cms/seo';
 import { isPublicIndexingEnabled } from '@/lib/launch-controls';
 import type { Locale } from '@/i18n/config';
 import { isPublicPagePath, publicPath } from '@/i18n/routes';
-import { localizedLegalPaths } from '@/i18n/public-ui';
 import { siteUrl } from '@/lib/site';
 
 /**
@@ -109,7 +108,7 @@ export function pageMetadataForSeo(pageKey: CmsPageKey, seo: EffectiveSeo, local
     socialDescription: english ? undefined : seo.socialDescription,
     socialImage: seo.socialImageId,
   });
-  if (isPublicPagePath(page.path) && localizedLegalPaths.includes(page.path)) {
+  if (isPublicPagePath(page.path)) {
     metadata.alternates = { canonical: path, languages: { ar: page.path, en: publicPath(page.path, 'en'), 'x-default': page.path } };
   }
   // Keep the two trust routes out of indexing until a separate release decision.

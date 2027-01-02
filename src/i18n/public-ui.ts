@@ -1,12 +1,10 @@
 import type { Locale } from './config';
 import { ar } from './messages/ar';
 import { en } from './messages/en';
-import { isPublicPagePath, publicPath, type PublicPagePath } from './routes';
+import { switchPublicLocale } from './routes';
 
-// During the draft, only routes whose English implementation exists are linked.
-export const localizedLegalPaths: readonly PublicPagePath[] = ['/legal', '/privacy', '/terms', '/data-deletion', '/security'];
 export function localizedHref(href: string, locale: Locale): string {
-  return isPublicPagePath(href) && localizedLegalPaths.includes(href) ? publicPath(href, locale) : href;
+  return switchPublicLocale(href, locale) ?? href;
 }
 
 export function publicUi(locale: Locale) {

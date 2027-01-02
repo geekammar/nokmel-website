@@ -6,7 +6,10 @@ import { Input } from '@/components/ui/Input';
 import { Section } from '@/components/ui/Section';
 import { Textarea } from '@/components/ui/Textarea';
 import { TextLink } from '@/components/ui/TextLink';
-import { publicJoinUi } from '@/content/ar/join-request';
+import { publicJoinUi as arJoinUi } from '@/content/ar/join-request';
+import { publicJoinUi as enJoinUi } from '@/content/en/join-request';
+import { localizedHref } from '@/i18n/public-ui';
+import type { Locale } from '@/i18n/config';
 import type { JoinContent } from '@/content/ar/join';
 import type { JoinSource } from '@/lib/join/validation';
 import type { PublicPlan } from '@/lib/plans/model';
@@ -36,7 +39,7 @@ function resolveMode(
   return 'enabled';
 }
 
-function noticeCopy(mode: JoinMode): { title: string; body: string } {
+function noticeCopy(mode: JoinMode, publicJoinUi: typeof arJoinUi | typeof enJoinUi): { title: string; body: string } {
   if (mode === 'enabled') return publicJoinUi.enabledNotice;
   if (mode === 'storage_unavailable') {
     return {
@@ -56,14 +59,16 @@ function noticeCopy(mode: JoinMode): { title: string; body: string } {
 export function JoinView({
   content,
   intake,
-  preview = false,
+  preview = false, locale = 'ar',
 }: {
   content: JoinContent;
   intake?: JoinIntakeViewState;
   preview?: boolean;
+  locale?: Locale;
 }) {
   const mode = resolveMode(preview, intake);
-  const notice = noticeCopy(mode);
+  const publicJoinUi = locale === 'en' ? enJoinUi : arJoinUi;
+  const notice = noticeCopy(mode, publicJoinUi);
   const enabled = mode === 'enabled';
 
   return (
@@ -86,7 +91,7 @@ export function JoinView({
           </p>
 
           {enabled && intake ? (
-            <JoinForm
+            <JoinForm locale={locale}
               content={content}
               plans={intake.plans}
               initialSelectedPlan={intake.selectedPlan}
@@ -147,10 +152,10 @@ export function JoinView({
 
           <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">
             <span className="font-semibold">
-              {enabled ? 'الخصوصية: ' : `${content.privacyNote.label}: `}
+              {enabled ? (locale === 'en' ? 'Privacy: ' : 'الخصوصية: ') : `${content.privacyNote.label}: `}
             </span>
             {enabled ? publicJoinUi.privacyEnabled : publicJoinUi.privacyDisabled}{' '}
-            <TextLink href={content.privacyNote.link.href}>
+            <TextLink href={localizedHref(content.privacyNote.link.href, locale)}>
               {publicJoinUi.privacyLink}
             </TextLink>
             .

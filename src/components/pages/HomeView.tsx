@@ -13,9 +13,9 @@ export function HomeView({ content, locale = 'ar' }: { content: HomeContent; loc
       <ProductHero locale={locale} content={content} showcaseVisible={content.showcase.visible} />
       <BenefitsGrid content={content.capabilities} />
       <HowItWorks content={content.steps} />
-      <EarlyAccessCallout content={content.pricingTeaser} />
-      <FaqSection title={content.faq.title} items={content.faq.items} />
-      <CtaBand
+      <EarlyAccessCallout locale={locale} content={content.pricingTeaser} />
+      <FaqSection locale={locale} title={content.faq.title} items={content.faq.items} />
+      <CtaBand locale={locale}
         title={content.finalCta.title}
         body={content.finalCta.body}
         primary={content.finalCta.primaryCta}

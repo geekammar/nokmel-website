@@ -3,12 +3,11 @@
 import { usePathname } from 'next/navigation';
 import type { Locale } from '@/i18n/config';
 import { parsePublicPath, switchPublicLocale } from '@/i18n/routes';
-import { localizedLegalPaths } from '@/i18n/public-ui';
 
 export function LanguageSwitch({ locale }: { locale: Locale }) {
   const pathname = usePathname();
   const parsed = parsePublicPath(pathname);
-  if (!parsed || !localizedLegalPaths.includes(parsed.path)) return null;
+  if (!parsed) return null;
   const target = locale === 'ar' ? 'en' : 'ar';
   const href = switchPublicLocale(pathname, target);
   if (!href) return null;

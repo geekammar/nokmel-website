@@ -1,9 +1,11 @@
+import { localizedHref } from '@/i18n/public-ui';
+import type { Locale } from '@/i18n/config';
 import { Container } from '@/components/ui/Container';
 import { Section } from '@/components/ui/Section';
 import { TextLink } from '@/components/ui/TextLink';
 import type { FaqItem } from '@/content/schema';
 
-export function FaqSection({ title, items }: { title: string; items: readonly FaqItem[] }) {
+export function FaqSection({ title, items, locale = 'ar' }: { title: string; items: readonly FaqItem[]; locale?: Locale }) {
   return (
     <Section id="faq" spacing="compact">
       <Container className="flex max-w-3xl flex-col gap-6">
@@ -25,8 +27,8 @@ export function FaqSection({ title, items }: { title: string; items: readonly Fa
           ))}
         </div>
         <p className="text-sm text-text-secondary">
-          لم تجد إجابتك؟ <TextLink href="/contact">تواصل معنا</TextLink> أو{' '}
-          <TextLink href="/join">اطلب الانضمام</TextLink>.
+          {locale === 'en' ? 'Did not find your answer? ' : 'لم تجد إجابتك؟ '}<TextLink href={localizedHref('/contact', locale)}>{locale === 'en' ? 'Contact us' : 'تواصل معنا'}</TextLink>{locale === 'en' ? ' or ' : ' أو '}
+          <TextLink href={localizedHref('/join', locale)}>{locale === 'en' ? 'request early access' : 'اطلب الانضمام'}</TextLink>.
         </p>
       </Container>
     </Section>

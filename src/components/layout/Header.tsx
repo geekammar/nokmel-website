@@ -21,7 +21,7 @@ export function Header({ locale = 'ar' }: { locale?: Locale }) {
         </nav>
         <div className="flex items-center gap-2">
           <div className="hidden lg:block"><LanguageSwitch locale={locale} /></div>
-          <Button href="/join" size="md" className="whitespace-nowrap px-4 text-sm sm:px-5 sm:text-base">
+          <Button href={localizedHref("/join", locale)} size="md" className="whitespace-nowrap px-4 text-sm sm:px-5 sm:text-base">
             {locale === 'en' ? 'Join' : site.ctaLabel}
           </Button>
           <MobileMenu

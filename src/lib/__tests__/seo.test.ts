@@ -146,14 +146,17 @@ describe('public indexing release control', () => {
     expect(policy.sitemap).toBe(`${siteUrl}/sitemap.xml`);
   });
 
-  it('exposes no sitemap entries before launch and all seven routes after launch', () => {
+  it('exposes no sitemap entries before launch and both locales of indexable routes after launch', () => {
     expect(buildSitemapEntries(false)).toEqual([]);
     const entries = buildSitemapEntries(true);
-    expect(entries).toHaveLength(CMS_PAGE_KEYS.length - 2);
+    expect(entries).toHaveLength((CMS_PAGE_KEYS.length - 2) * 2);
     expect(entries.map((entry) => entry.url)).not.toContain(`${siteUrl}/security`);
     expect(entries.map((entry) => entry.url)).not.toContain(`${siteUrl}/data-deletion`);
     expect(entries[0]?.url).toBe(siteUrl);
     expect(entries.map((entry) => entry.url)).toContain(`${siteUrl}/pricing`);
+    expect(entries.map((entry) => entry.url)).toContain(`${siteUrl}/en/pricing`);
+    expect(entries.map((entry) => entry.url)).not.toContain(`${siteUrl}/en/security`);
+    expect(entries[0]?.alternates?.languages).toEqual({ ar: siteUrl, en: `${siteUrl}/en`, 'x-default': siteUrl });
     for (const entry of entries) {
       expect(entry.url.startsWith('https://nokmel.tech')).toBe(true);
       expect(entry.url).not.toContain('vercel');
