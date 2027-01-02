@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 type NavItem = { href: string; label: string };
@@ -16,7 +15,7 @@ export function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
     <ul className="flex list-none items-center gap-6 p-0 text-sm">
       {items.map((item) => (
         <li key={item.href}>
-          <Link
+          <a
             href={item.href}
             aria-current={pathname === item.href ? 'page' : undefined}
             className={`whitespace-nowrap font-medium underline-offset-4 hover:text-text-primary hover:underline ${
@@ -26,7 +25,7 @@ export function DesktopNavLinks({ items }: { items: readonly NavItem[] }) {
             }`}
           >
             {item.label}
-          </Link>
+          </a>
         </li>
       ))}
     </ul>

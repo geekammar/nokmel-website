@@ -47,8 +47,9 @@ describe('CMS content registry', () => {
     }
     expect(() => assertCmsPageKey('blog')).toThrow();
     expect(assertCmsLocale('ar')).toBe('ar');
-    expect(() => assertCmsLocale('en')).toThrow();
+    expect(assertCmsLocale('en')).toBe('en');
     expect(() => assertCmsLocale('ar-SA')).toThrow();
+    expect(() => assertCmsLocale('fr')).toThrow();
   });
 
   it('validates every approved default page against its public contract', () => {

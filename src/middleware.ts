@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { parsePublicPath } from '@/i18n/routes';
 import { getSessionCookie } from 'better-auth/cookies';
 
 /**
@@ -22,8 +23,17 @@ function privateResponse(response: NextResponse): NextResponse {
 }
 
 export function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname === LOGIN_PATH) {
-    return privateResponse(NextResponse.next());
+  const path = request.nextUrl.pathname;
+  if (path !== '/admin' && !path.startsWith('/admin/')) {
+    const headers = new Headers(request.headers);
+    headers.set('x-nokmel-locale', parsePublicPath(path)?.locale ?? 'ar');
+    return NextResponse.next({ request: { headers } });
+  }
+  // Never trust a client-supplied locale header on admin routes.
+  const adminHeaders = new Headers(request.headers);
+  adminHeaders.set('x-nokmel-locale', 'ar');
+  if (path === LOGIN_PATH) {
+    return privateResponse(NextResponse.next({ request: { headers: adminHeaders } }));
   }
   const hasSessionCookie = Boolean(
     getSessionCookie(request, { cookiePrefix: COOKIE_PREFIX }),
@@ -31,9 +41,9 @@ export function middleware(request: NextRequest) {
   if (!hasSessionCookie) {
     return privateResponse(NextResponse.redirect(new URL(LOGIN_PATH, request.nextUrl.origin)));
   }
-  return privateResponse(NextResponse.next());
+  return privateResponse(NextResponse.next({ request: { headers: adminHeaders } }));
 }
 
 export const config = {
-  matcher: ['/admin', '/admin/:path*'],
+  matcher: ['/', '/features', '/pricing', '/join', '/contact', '/legal', '/privacy', '/terms', '/data-deletion', '/security', '/en/:path*', '/admin', '/admin/:path*'],
 };

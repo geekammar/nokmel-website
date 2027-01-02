@@ -1,8 +1,9 @@
+import type { Locale } from '@/i18n/config';
 import type { DemoOrder } from './demo-data';
 import { ProductThumbnail } from './ProductThumbnail';
 import styles from './ProductVisual.module.css';
 
-export function TelegramPreview({ demo }: { demo: DemoOrder }) {
+export function TelegramPreview({ demo, locale = 'ar' }: { demo: DemoOrder; locale?: Locale }) {
   return (
     <div className={styles.telegram}>
       <div className={styles.tgHeader}>
@@ -28,8 +29,8 @@ export function TelegramPreview({ demo }: { demo: DemoOrder }) {
           </svg>
         </span>
         <span className={styles.tgHeading}>
-          <span className={styles.tgTitle}>متجرك</span>
-          <span className={styles.tgSubtitle}>بوت · تيليجرام</span>
+          <span className={styles.tgTitle}>{locale === 'en' ? 'Your store' : 'متجرك'}</span>
+          <span className={styles.tgSubtitle}>{locale === 'en' ? 'Bot · Telegram' : 'بوت · تيليجرام'}</span>
         </span>
         <span className={styles.tgMore} aria-hidden="true">
           <span />
@@ -53,7 +54,7 @@ export function TelegramPreview({ demo }: { demo: DemoOrder }) {
 
         <div className={styles.tgIncomingRow} data-testid="tg-welcome">
           <span className={styles.tgWelcomeBubble}>
-            <span>مرحبًا بك في متجرك.</span>
+            <span>{locale === 'en' ? 'Welcome to your store.' : 'مرحبًا بك في متجرك.'}</span>
             <span className={styles.tgWelcomeMeta}>
               <span className={styles.tgTimestamp}>09:41</span>
             </span>
@@ -73,20 +74,20 @@ export function TelegramPreview({ demo }: { demo: DemoOrder }) {
                     {demo.formattedUnitPrice}
                   </span>
                   <span className={styles.tgQuantity}>
-                    الكمية: <span data-demo-field="quantity">{demo.quantity}</span>
+                    {locale === 'en' ? 'Qty:' : 'الكمية:'} <span data-demo-field="quantity">{demo.quantity}</span>
                   </span>
                 </span>
               </span>
             </div>
             <span className={styles.tgAddButton} data-demo-field="customer-action">
-              أضف إلى السلة
+              {locale === 'en' ? 'Add to cart' : 'أضف إلى السلة'}
             </span>
           </div>
         </div>
 
         <div className={styles.tgIncomingRow}>
           <div className={styles.tgCartBubble}>
-            <span className={styles.tgCartTitle}>ملخص الطلب</span>
+            <span className={styles.tgCartTitle}>{locale === 'en' ? 'Order summary' : 'ملخص الطلب'}</span>
             <span className={styles.tgCartLine}>
               <span className={styles.tgCartProduct}>
                 {demo.productName} × {demo.quantity}
@@ -98,7 +99,7 @@ export function TelegramPreview({ demo }: { demo: DemoOrder }) {
             <span className={styles.tgPayment} data-demo-field="payment-method">
               {demo.paymentLabel}
             </span>
-            <span className={styles.tgCheckoutButton}>تأكيد الطلب</span>
+            <span className={styles.tgCheckoutButton}>{locale === 'en' ? 'Confirm order' : 'تأكيد الطلب'}</span>
           </div>
         </div>
 
@@ -116,7 +117,7 @@ export function TelegramPreview({ demo }: { demo: DemoOrder }) {
               </svg>
             </span>
             <span className={styles.tgConfirmationText}>
-              تم تسجيل الطلب
+              {locale === 'en' ? 'Order placed' : 'تم تسجيل الطلب'}
               <bdi className={styles.tgOrderReference} data-demo-field="order-reference">
                 {demo.orderReference}
               </bdi>
@@ -136,7 +137,7 @@ export function TelegramPreview({ demo }: { demo: DemoOrder }) {
             />
           </svg>
         </span>
-        <span className={styles.tgComposerPlaceholder}>رسالة...</span>
+        <span className={styles.tgComposerPlaceholder}>{locale === 'en' ? 'Message…' : 'رسالة...'}</span>
         <span className={styles.tgComposerAction}>
           <svg viewBox="0 0 16 16" fill="none">
             <rect x="5.6" y="2.4" width="4.8" height="7.2" rx="2.4" stroke="currentColor" strokeWidth="1.2" />

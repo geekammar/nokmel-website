@@ -13,5 +13,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PrivacyPage() {
   const [{ content }, { settings }] = await Promise.all([getPublicPageBundle('privacy'), loadPublicSettings()]);
-  return <LegalPageView current="/privacy" content={content} contactEmail={resolvePublicContact(settings).contactEmail} intakeEnabled={isJoinIntakeEnabled()} />;
+  return <LegalPageView locale="ar" current="/privacy" content={content} contactEmail={resolvePublicContact(settings).contactEmail} intakeEnabled={isJoinIntakeEnabled()} />;
 }

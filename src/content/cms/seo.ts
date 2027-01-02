@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { SEO_PAGE_DEFAULTS, type SeoPageDefaults } from '@/content/ar/seo';
+import { SEO_PAGE_DEFAULTS as AR_SEO_PAGE_DEFAULTS, type SeoPageDefaults } from '@/content/ar/seo';
+import { SEO_PAGE_DEFAULTS as EN_SEO_PAGE_DEFAULTS } from '@/content/en/seo';
 import {
   DEFAULT_SOCIAL_IMAGE_ID,
   SOCIAL_IMAGE_IDS,
@@ -7,7 +8,12 @@ import {
   type SocialImageAsset,
   type SocialImageId,
 } from '@/content/cms/social-images';
-import { getPageDefinition, type CmsPageKey } from './registry';
+import { DEFAULT_CMS_LOCALE, getPageDefinition, type CmsLocale, type CmsPageKey } from './registry';
+
+const SEO_PAGE_DEFAULTS_BY_LOCALE: Record<CmsLocale, Record<CmsPageKey, SeoPageDefaults>> = {
+  ar: AR_SEO_PAGE_DEFAULTS,
+  en: EN_SEO_PAGE_DEFAULTS,
+};
 
 export const CMS_SEO_SECTION_KEY = 'seo';
 
@@ -109,9 +115,9 @@ export const seoFormSchema = z
   })
   .strict();
 
-export function getPageSeoDefaults(pageKey: CmsPageKey): SeoPageDefaults {
+export function getPageSeoDefaults(pageKey: CmsPageKey, locale: CmsLocale = DEFAULT_CMS_LOCALE): SeoPageDefaults {
   getPageDefinition(pageKey);
-  return SEO_PAGE_DEFAULTS[pageKey];
+  return SEO_PAGE_DEFAULTS_BY_LOCALE[locale][pageKey];
 }
 
 export function parseStoredSeo(value: unknown): SeoStoredParseResult {
@@ -165,8 +171,9 @@ export function buildSeoPayloadFromForm(value: unknown): SeoStoredValues {
 export function seoFormValuesFromStored(
   pageKey: CmsPageKey,
   stored: SeoStoredValues | null,
+  locale: CmsLocale = DEFAULT_CMS_LOCALE,
 ): SeoFormValues {
-  const defaults = getPageSeoDefaults(pageKey);
+  const defaults = getPageSeoDefaults(pageKey, locale);
   return {
     title: stored?.title ?? defaults.title,
     description: stored?.description ?? defaults.description,
@@ -179,8 +186,9 @@ export function seoFormValuesFromStored(
 export function resolveEffectiveSeo(
   pageKey: CmsPageKey,
   stored: SeoStoredValues | null,
+  locale: CmsLocale = DEFAULT_CMS_LOCALE,
 ): EffectiveSeo {
-  const defaults = getPageSeoDefaults(pageKey);
+  const defaults = getPageSeoDefaults(pageKey, locale);
   const title = stored?.title ?? defaults.title;
   const description = stored?.description ?? defaults.description;
   const socialImageId = stored?.socialImage ?? DEFAULT_SOCIAL_IMAGE_ID;
@@ -199,8 +207,9 @@ export function resolveEffectiveSeo(
 export function resolveEffectiveSeoFromForm(
   pageKey: CmsPageKey,
   form: SeoFormValues,
+  locale: CmsLocale = DEFAULT_CMS_LOCALE,
 ): EffectiveSeo {
   const parsed = seoFormSchema.safeParse(form);
-  if (!parsed.success) return resolveEffectiveSeo(pageKey, null);
-  return resolveEffectiveSeo(pageKey, buildSeoPayloadFromForm(parsed.data));
+  if (!parsed.success) return resolveEffectiveSeo(pageKey, null, locale);
+  return resolveEffectiveSeo(pageKey, buildSeoPayloadFromForm(parsed.data), locale);
 }

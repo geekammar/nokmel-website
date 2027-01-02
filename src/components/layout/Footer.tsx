@@ -1,8 +1,8 @@
-import Link from 'next/link';
 import { AnalyticsPreferences } from '@/components/analytics/AnalyticsPreferences';
 import { Logo } from '@/components/brand/Logo';
 import { Container } from '@/components/ui/Container';
-import { ar } from '@/i18n/messages/ar';
+import type { Locale } from '@/i18n/config';
+import { publicUi } from '@/i18n/public-ui';
 import { loadPublicSettings } from '@/lib/settings/service';
 import { resolvePublicContact } from '@/lib/settings/public-contact';
 import { publicSettingsChannels } from '@/lib/settings/model';
@@ -10,12 +10,12 @@ import { publicSettingsChannels } from '@/lib/settings/model';
 function FooterLink({ href, label }: { href: string; label: string }) {
   return (
     <li>
-      <Link
+      <a
         href={href}
         className="inline-flex min-h-[2.5rem] items-center text-sm text-text-secondary hover:text-text-primary lg:min-h-control"
       >
         {label}
-      </Link>
+      </a>
     </li>
   );
 }
@@ -26,9 +26,13 @@ function externalProps(href: string): { target?: '_blank'; rel?: 'noopener noref
 
 export async function Footer({
   analyticsAvailable = false,
+  locale = 'ar',
 }: {
   analyticsAvailable?: boolean;
+  locale?: Locale;
 }) {
+  const ar = publicUi(locale);
+  const channelNames = { email: 'Email', phone: 'Phone', telegram: 'Telegram', whatsapp: 'WhatsApp', instagram: 'Instagram', facebook: 'Facebook', x: 'X' };
   const result = await loadPublicSettings();
   const channels = publicSettingsChannels(resolvePublicContact(result.settings));
   return (
@@ -36,7 +40,7 @@ export async function Footer({
       <Container className="py-5 sm:py-6 lg:py-10">
         <div className="grid grid-cols-1 gap-y-4 sm:gap-y-5 lg:grid-cols-[1.6fr_1fr_1fr] lg:gap-x-12 lg:gap-y-8">
           <div className="flex flex-col gap-2.5 lg:col-span-1">
-            <Logo variant="dark-surface" size={36} withWordmark wordmarkLang="ar" />
+            <Logo variant="dark-surface" size={36} withWordmark wordmarkLang={locale} />
             <p className="max-w-sm text-sm leading-relaxed text-text-secondary">
               {ar.footer.description}
             </p>
@@ -74,7 +78,7 @@ export async function Footer({
                     className="inline-flex min-h-[2.5rem] items-center break-all text-text-secondary hover:text-text-primary lg:min-h-control"
                     {...externalProps(channel.href)}
                   >
-                    {channel.type === 'email' ? channel.value : channel.label}
+                    {channel.type === 'email' ? channel.value : locale === 'en' ? channelNames[channel.type] : channel.label}
                   </a>
                 </li>
               ))}
@@ -83,7 +87,7 @@ export async function Footer({
         ) : null}
 
         <div className="mt-5 flex flex-col gap-2 border-t border-border-subtle pt-4 lg:mt-8 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:pt-6">
-          <AnalyticsPreferences available={analyticsAvailable} />
+          <AnalyticsPreferences locale={locale} available={analyticsAvailable} />
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <nav aria-label={ar.footer.legalTitle} className="lg:hidden">
               <ul className="flex list-none flex-wrap items-center gap-x-5 p-0">

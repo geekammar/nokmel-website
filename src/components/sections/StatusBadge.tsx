@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/config';
 import type { CapabilityStatus } from '@/content/schema';
 
 const statusLabels: Record<CapabilityStatus, string> = {
@@ -12,12 +13,12 @@ const statusClasses: Record<CapabilityStatus, string> = {
   planned: 'border-border-subtle text-text-secondary',
 };
 
-export function StatusBadge({ status }: { status: CapabilityStatus }) {
+export function StatusBadge({ status, locale = 'ar' }: { status: CapabilityStatus; locale?: Locale }) {
   return (
     <span
       className={`inline-flex items-center rounded-control border px-3 py-1 text-xs font-semibold ${statusClasses[status]}`}
     >
-      {statusLabels[status]}
+      {locale === 'en' ? { available: 'Available and verified', direction: 'Product direction', planned: 'Planned' }[status] : statusLabels[status]}
     </span>
   );
 }

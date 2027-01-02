@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next';
 import { CMS_PAGE_KEYS, getPageDefinition } from '@/content/cms/registry';
 import { siteUrl } from '@/lib/site';
+import { locales } from '@/i18n/config';
+import { isPublicPagePath, publicPath } from '@/i18n/routes';
 
 /**
  * Public indexing release control (W6-B06).
@@ -44,7 +46,7 @@ export function isPublicIndexingEnabled(): boolean {
 export function buildRobotsPolicy(indexing: boolean, allowLegal = false): MetadataRoute.Robots {
   if (!indexing) {
     return {
-      rules: [{ userAgent: '*', disallow: '/', ...(allowLegal ? { allow: ['/legal$', '/privacy$', '/terms$', '/data-deletion$', '/security$'] } : {}) }],
+      rules: [{ userAgent: '*', disallow: '/', ...(allowLegal ? { allow: ['/legal$', '/privacy$', '/terms$', '/data-deletion$', '/security$', '/en/legal$', '/en/privacy$', '/en/terms$', '/en/data-deletion$', '/en/security$'] } : {}) }],
     };
   }
   return {
@@ -61,12 +63,17 @@ export function buildRobotsPolicy(indexing: boolean, allowLegal = false): Metada
 
 export function buildSitemapEntries(indexing: boolean): MetadataRoute.Sitemap {
   if (!indexing) return [];
-  return CMS_PAGE_KEYS.filter((key) => key !== 'data-deletion' && key !== 'security').map((pageKey) => {
+  return CMS_PAGE_KEYS.filter((key) => key !== 'data-deletion' && key !== 'security').flatMap((pageKey) => {
     const page = getPageDefinition(pageKey);
-    return {
-      url: `${siteUrl}${page.path === '/' ? '' : page.path}`,
+    const path = page.path;
+    if (!isPublicPagePath(path)) return [];
+    const ar = `${siteUrl}${path === '/' ? '' : path}`;
+    const en = `${siteUrl}${publicPath(path, 'en')}`;
+    return locales.map((locale) => ({
+      url: locale === 'en' ? en : ar,
+      alternates: { languages: { ar, en, 'x-default': ar } },
       changeFrequency: 'monthly' as const,
-      priority: page.path === '/' ? 1 : 0.8,
-    };
+      priority: path === '/' ? 1 : 0.8,
+    }));
   });
 }

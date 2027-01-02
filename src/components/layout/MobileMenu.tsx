@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import type { Locale } from '@/i18n/config';
+import { LanguageSwitch } from './LanguageSwitch';
 import { usePathname } from 'next/navigation';
 
 type NavItem = { href: string; label: string };
 
 type MobileMenuProps = {
   items: readonly NavItem[];
+  locale?: Locale;
   labels: {
     open: string;
     close: string;
@@ -21,7 +23,7 @@ type MobileMenuProps = {
  * close on selection / route change / Escape / outside click, and focus
  * restoration to the toggle on Escape.
  */
-export function MobileMenu({ items, labels }: MobileMenuProps) {
+export function MobileMenu({ items, labels, locale = 'ar' }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -91,18 +93,19 @@ export function MobileMenu({ items, labels }: MobileMenuProps) {
           <ul className="flex list-none flex-col gap-1 p-0">
             {items.map((item) => (
               <li key={item.href}>
-                <Link
+                <a
                   href={item.href}
                   aria-current={pathname === item.href ? 'page' : undefined}
                   onClick={() => setOpen(false)}
                   className={linkClass(item.href)}
                 >
                   {item.label}
-                </Link>
+                </a>
               </li>
             ))}
           </ul>
         </nav>
+        <div className="px-4 pt-2"><LanguageSwitch locale={locale} /></div>
       </div>
     </div>
   );

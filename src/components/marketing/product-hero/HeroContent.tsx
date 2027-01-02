@@ -1,8 +1,10 @@
+import { localizedHref } from '@/i18n/public-ui';
+import type { Locale } from '@/i18n/config';
 import { Button } from '@/components/ui/Button';
 import type { HomeContent } from '@/content/ar/home';
 import styles from './ProductHero.module.css';
 
-export function HeroContent({ hero }: { hero: HomeContent['hero'] }) {
+export function HeroContent({ hero, locale = 'ar' }: { hero: HomeContent['hero']; locale?: Locale }) {
   return (
     <div className={styles.copy} data-testid="product-hero-copy">
       <div className={styles.eyebrow}>
@@ -16,14 +18,14 @@ export function HeroContent({ hero }: { hero: HomeContent['hero'] }) {
 
       <div className={styles.actions}>
         <Button
-          href={hero.primaryCta.href}
+          href={localizedHref(hero.primaryCta.href, locale)}
           size="md"
           className={`${styles.primaryCta} sm:min-h-[48px] sm:px-6 sm:text-lg`}
         >
           {hero.primaryCta.label}
         </Button>
         <Button
-          href={hero.secondaryCta.href}
+          href={localizedHref(hero.secondaryCta.href, locale)}
           variant="secondary"
           size="md"
           className={`${styles.secondaryCta} sm:min-h-[48px] sm:px-6 sm:text-base`}
@@ -33,7 +35,7 @@ export function HeroContent({ hero }: { hero: HomeContent['hero'] }) {
       </div>
 
       <p className={styles.earlyAccess}>
-        الانضمام المبكر لا يتضمن دفعاً أو اشتراكاً في هذه المرحلة.
+        {locale === 'en' ? 'Early access does not involve a payment or subscription at this stage.' : 'الانضمام المبكر لا يتضمن دفعاً أو اشتراكاً في هذه المرحلة.'}
       </p>
     </div>
   );

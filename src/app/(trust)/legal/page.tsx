@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: 'القانونية والثقة | Nokmel',
   description: 'سياسة الخصوصية والشروط والأحكام وحذف البيانات والأمان والثقة.',
   robots: { index: false, follow: false },
-  alternates: { canonical: '/legal' },
+  alternates: { canonical: '/legal', languages: { ar: '/legal', en: '/en/legal', 'x-default': '/legal' } },
 };
 
 export default function LegalHub() {

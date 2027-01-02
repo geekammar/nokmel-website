@@ -1,4 +1,7 @@
-import { publicPlansUi } from '@/content/ar/plans';
+import { publicPlansUi as arPlansUi } from '@/content/ar/plans';
+import { publicPlansUi as enPlansUi } from '@/content/en/plans';
+import type { Locale } from '@/i18n/config';
+import { localizedHref } from '@/i18n/public-ui';
 import { formatPriceMinor, type PublicPlan } from '@/lib/plans/model';
 import {
   PROMOTION_TIMEZONE_LABEL,
@@ -16,17 +19,19 @@ import { Button } from '@/components/ui/Button';
 export function PlanCard({
   plan,
   preview = false,
-  headingLevel = 3,
+  headingLevel = 3, locale = 'ar',
 }: {
   plan: PublicPlan;
   preview?: boolean;
   headingLevel?: 2 | 3;
+  locale?: Locale;
 }) {
+  const publicPlansUi = locale === 'en' ? enPlansUi : arPlansUi;
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const { offer } = plan;
   const hasAnyPrice =
     offer.monthly.baseMinor !== null || offer.yearly.baseMinor !== null;
-  const joinHref = `/join?plan=${encodeURIComponent(plan.slug)}&source=pricing`;
+  const joinHref = localizedHref(`/join?plan=${encodeURIComponent(plan.slug)}&source=pricing`, locale);
   const hasActivePromotion = offer.monthly.discounted || offer.yearly.discounted;
   const endsAt = formatCairoDateTime(offer.endsAt);
 
@@ -64,7 +69,7 @@ export function PlanCard({
             <time dateTime={offer.endsAt ?? undefined} dir="ltr">
               {endsAt}
             </time>{' '}
-            {PROMOTION_TIMEZONE_LABEL}
+            {locale === 'en' ? 'Cairo time' : PROMOTION_TIMEZONE_LABEL}
           </p>
         </div>
       ) : null}
@@ -77,6 +82,7 @@ export function PlanCard({
                 label={publicPlansUi.monthly}
                 period={offer.monthly}
                 currency={plan.currency}
+                locale={locale}
               />
             ) : null}
             {offer.yearly.baseMinor !== null ? (
@@ -84,6 +90,7 @@ export function PlanCard({
                 label={publicPlansUi.yearly}
                 period={offer.yearly}
                 currency={plan.currency}
+                locale={locale}
               />
             ) : null}
           </dl>
@@ -137,12 +144,14 @@ export function PlanCard({
 function PriceRow({
   label,
   period,
-  currency,
+  currency, locale = 'ar',
 }: {
   label: string;
   period: PeriodOffer;
   currency: PublicPlan['currency'];
+  locale?: Locale;
 }) {
+  const publicPlansUi = locale === 'en' ? enPlansUi : arPlansUi;
   const base = formatPriceMinor(period.baseMinor, currency);
   const effective = formatPriceMinor(period.effectiveMinor, currency);
   const saved = formatPriceMinor(period.savedMinor, currency);

@@ -5,8 +5,12 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
-import { publicJoinUi } from '@/content/ar/join-request';
-import { publicPlansUi } from '@/content/ar/plans';
+import { publicJoinUi as arJoinUi } from '@/content/ar/join-request';
+import { publicJoinUi as enJoinUi } from '@/content/en/join-request';
+import { publicPlansUi as arPlansUi } from '@/content/ar/plans';
+import { publicPlansUi as enPlansUi } from '@/content/en/plans';
+import type { Locale } from '@/i18n/config';
+import { localizedJoinErrors, countryLabel } from '@/i18n/join-ui';
 import type { JoinContent } from '@/content/ar/join';
 import {
   COUNTRY_CALLING_CODES,
@@ -67,7 +71,8 @@ function toPlanSource(plan: PublicPlan): PlanSource {
   };
 }
 
-function priceSummary(plan: PlanSource): string {
+function priceSummary(plan: PlanSource, locale: Locale): string {
+  const publicPlansUi = locale === 'en' ? enPlansUi : arPlansUi;
   const monthly = formatPriceMinor(plan.offer.monthly.effectiveMinor, plan.currency);
   const yearly = formatPriceMinor(plan.offer.yearly.effectiveMinor, plan.currency);
   if (monthly && yearly) {
@@ -80,8 +85,9 @@ function hasActivePromotion(plan: PlanSource): boolean {
   return plan.offer.monthly.discounted || plan.offer.yearly.discounted;
 }
 
-function planOptionText(plan: PlanSource): string {
-  if (!hasActivePromotion(plan)) return priceSummary(plan);
+function planOptionText(plan: PlanSource, locale: Locale): string {
+  const publicPlansUi = locale === 'en' ? enPlansUi : arPlansUi;
+  if (!hasActivePromotion(plan)) return priceSummary(plan, locale);
   const parts: string[] = [];
   const monthly = formatPriceMinor(plan.offer.monthly.effectiveMinor, plan.currency);
   const yearly = formatPriceMinor(plan.offer.yearly.effectiveMinor, plan.currency);
@@ -89,7 +95,7 @@ function planOptionText(plan: PlanSource): string {
     const original = formatPriceMinor(plan.offer.monthly.baseMinor, plan.currency);
     parts.push(
       original
-        ? `${publicPlansUi.monthly}: ${monthly} بدلاً من ${original}`
+        ? `${publicPlansUi.monthly}: ${monthly} ${locale === 'en' ? 'instead of' : 'بدلاً من'} ${original}`
         : `${publicPlansUi.monthly}: ${monthly}`,
     );
   }
@@ -97,11 +103,11 @@ function planOptionText(plan: PlanSource): string {
     const original = formatPriceMinor(plan.offer.yearly.baseMinor, plan.currency);
     parts.push(
       original
-        ? `${publicPlansUi.yearly}: ${yearly} بدلاً من ${original}`
+        ? `${publicPlansUi.yearly}: ${yearly} ${locale === 'en' ? 'instead of' : 'بدلاً من'} ${original}`
         : `${publicPlansUi.yearly}: ${yearly}`,
     );
   }
-  return parts.join(' · ') || priceSummary(plan);
+  return parts.join(' · ') || priceSummary(plan, locale);
 }
 
 export function JoinForm({
@@ -112,17 +118,20 @@ export function JoinForm({
   utmSource,
   utmMedium,
   utmCampaign,
-  requestedPlanUnavailable = false,
+  requestedPlanUnavailable = false, locale = 'ar',
 }: {
   content: JoinContent;
   plans: PublicPlan[];
   initialSelectedPlan: PublicPlan | null;
   source: JoinSource;
   requestedPlanUnavailable?: boolean;
+  locale?: Locale;
   utmSource: string | null;
   utmMedium: string | null;
   utmCampaign: string | null;
 }) {
+  const publicJoinUi = locale === 'en' ? enJoinUi : arJoinUi;
+  const publicPlansUi = locale === 'en' ? enPlansUi : arPlansUi;
   const fieldsByName = useMemo(
     () => new Map(content.fields.map((field) => [field.name, field])),
     [content.fields],
@@ -215,7 +224,7 @@ export function JoinForm({
 
     const validation = parseJoinSubmission(payload);
     if (!validation.ok) {
-      setErrors(validation.errors);
+      setErrors(localizedJoinErrors(validation.errors, locale));
       setBanner({ kind: 'error', text: publicJoinUi.errors.validation });
       focusFirstError(validation.errors);
       return;
@@ -261,7 +270,7 @@ export function JoinForm({
       const apiError = body && !body.ok ? body : null;
       const code = apiError?.code ?? 'unexpected';
       if (code === 'invalid_request' && apiError?.fieldErrors) {
-        setErrors(apiError.fieldErrors);
+        setErrors(localizedJoinErrors(apiError.fieldErrors, locale));
         setBanner({ kind: 'error', text: publicJoinUi.errors.validation });
         focusFirstError(apiError.fieldErrors);
         return;
@@ -312,11 +321,11 @@ export function JoinForm({
       if (code === 'storage_unavailable' || response.status === 503) {
         setBanner({
           kind: 'error',
-          text: apiError?.message ?? publicJoinUi.errors.generic,
+          text: (locale === 'ar' ? apiError?.message : undefined) ?? publicJoinUi.errors.generic,
         });
         return;
       }
-      setBanner({ kind: 'error', text: apiError?.message ?? publicJoinUi.errors.generic });
+      setBanner({ kind: 'error', text: (locale === 'ar' ? apiError?.message : undefined) ?? publicJoinUi.errors.generic });
     } catch {
       setBanner({ kind: 'error', text: publicJoinUi.errors.network });
     } finally {
@@ -415,7 +424,7 @@ export function JoinForm({
                       <time dateTime={selectedPlan.offer.endsAt} dir="ltr">
                         {formatCairoDateTime(selectedPlan.offer.endsAt)}
                       </time>{' '}
-                      {PROMOTION_TIMEZONE_LABEL}
+                      {locale === 'en' ? 'Cairo time' : PROMOTION_TIMEZONE_LABEL}
                     </span>
                   ) : null}
                 </p>
@@ -425,6 +434,7 @@ export function JoinForm({
                   label={publicPlansUi.monthly}
                   period={selectedPlan.offer.monthly}
                   currency={selectedPlan.currency}
+                  locale={locale}
                 />
               ) : null}
               {selectedPlan.offer.yearly.baseMinor !== null ? (
@@ -432,12 +442,13 @@ export function JoinForm({
                   label={publicPlansUi.yearly}
                   period={selectedPlan.offer.yearly}
                   currency={selectedPlan.currency}
+                  locale={locale}
                 />
               ) : null}
             </div>
           ) : (
             <p className="mt-1 text-text-secondary" dir="ltr">
-              {priceSummary(selectedPlan)}
+              {priceSummary(selectedPlan, locale)}
             </p>
           )}
           <p className="mt-1 text-xs text-text-secondary">{publicJoinUi.selectedPlanChange}</p>
@@ -449,7 +460,7 @@ export function JoinForm({
           <Input
             id="join-name"
             name="name"
-            label={nameField?.label ?? 'الاسم الكامل'}
+            label={nameField?.label ?? (locale === 'en' ? 'Full name' : 'الاسم الكامل')}
             autoComplete={nameField?.autoComplete}
             placeholder={nameField?.placeholder}
             value={name}
@@ -480,14 +491,14 @@ export function JoinForm({
               <option value="">{publicJoinUi.countryPlaceholder}</option>
               {COUNTRY_CALLING_CODES.map((country) => (
                 <option key={country.code} value={country.callingCode}>
-                  {country.label} ({country.callingCode})
+                  {countryLabel(country, locale)} ({country.callingCode})
                 </option>
               ))}
             </select>
             <Input
               id="join-phone"
               name="phone"
-              label={phoneField?.label ?? 'رقم الهاتف'}
+              label={phoneField?.label ?? (locale === 'en' ? 'Phone number' : 'رقم الهاتف')}
               type="tel"
               inputMode="tel"
               autoComplete={phoneField?.autoComplete}
@@ -521,7 +532,7 @@ export function JoinForm({
           <Textarea
             id="join-activity"
             name="businessActivity"
-            label={activityField?.label ?? 'نشاط التجارة (اختياري)'}
+            label={activityField?.label ?? (locale === 'en' ? 'Business activity (optional)' : 'نشاط التجارة (اختياري)')}
             placeholder={activityField?.placeholder}
             value={businessActivity}
             onChange={(event) => updateField('businessActivity', event.target.value)}
@@ -547,7 +558,7 @@ export function JoinForm({
               <option value="">{publicJoinUi.noPlan}</option>
               {planOptions.map((plan) => (
                 <option key={plan.slug} value={plan.slug}>
-                  {plan.name} — {planOptionText(plan)}
+                  {plan.name} — {planOptionText(plan, locale)}
                 </option>
               ))}
             </select>
@@ -621,12 +632,14 @@ export function JoinForm({
 function PeriodPriceLine({
   label,
   period,
-  currency,
+  currency, locale = 'ar',
 }: {
   label: string;
   period: PeriodOffer;
   currency: PublicPlan['currency'];
+  locale?: Locale;
 }) {
+  const publicPlansUi = locale === 'en' ? enPlansUi : arPlansUi;
   const base = formatPriceMinor(period.baseMinor, currency);
   const effective = formatPriceMinor(period.effectiveMinor, currency);
   const saved = formatPriceMinor(period.savedMinor, currency);

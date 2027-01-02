@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/config';
 import { formatMoneyMinor } from '@/lib/localization/format-money';
 import { isMarketContext, type MarketContext } from '@/lib/localization/market-context';
 
@@ -131,8 +132,9 @@ export type DemoOrder = {
   secondaryOrder: DemoSecondaryOrder;
 };
 
-export function buildDemoOrder(market: MarketContext): DemoOrder {
+export function buildDemoOrder(market: MarketContext, locale: Locale = 'ar'): DemoOrder {
   const fixture = resolveDemoMarketFixture(market);
+  const en = locale === 'en';
   const { mainOrder, secondaryOrder } = fixture;
   const mainQuantity = mainOrder.quantity;
   const mainUnitAmountMinor = mainOrder.unitAmountMinor;
@@ -146,7 +148,7 @@ export function buildDemoOrder(market: MarketContext): DemoOrder {
 
   return {
     market,
-    productName: mainOrder.productName,
+    productName: en ? 'Basic hoodie' : mainOrder.productName,
     quantity: mainQuantity,
     unitAmountMinor: mainUnitAmountMinor,
     deliveryAmountMinor: mainDeliveryAmountMinor,
@@ -156,27 +158,27 @@ export function buildDemoOrder(market: MarketContext): DemoOrder {
     formattedDelivery: formatMoneyMinor(mainDeliveryAmountMinor, market),
     formattedTotal: formatMoneyMinor(mainTotalAmountMinor, market),
     orderReference: mainOrder.reference,
-    paymentLabel: DEMO_PAYMENT_LABEL,
-    orderStateLabel: DEMO_ORDER_STATE_LABEL,
-    merchantActionLabel: DEMO_MERCHANT_ACTION_LABEL,
-    stockLabel: DEMO_STOCK_LABEL,
-    paymentStatusLabel: DEMO_PAYMENT_STATUS_LABEL,
+    paymentLabel: en ? 'Cash on delivery' : DEMO_PAYMENT_LABEL,
+    orderStateLabel: en ? 'New' : DEMO_ORDER_STATE_LABEL,
+    merchantActionLabel: en ? 'Accept order' : DEMO_MERCHANT_ACTION_LABEL,
+    stockLabel: en ? 'Reserved' : DEMO_STOCK_LABEL,
+    paymentStatusLabel: en ? 'Awaiting payment' : DEMO_PAYMENT_STATUS_LABEL,
     customer: {
-      name: DEMO_CUSTOMER_NAME,
+      name: en ? 'Demo customer' : DEMO_CUSTOMER_NAME,
       phone: DEMO_CUSTOMER_PHONE,
-      address: DEMO_CUSTOMER_ADDRESS,
+      address: en ? 'Cairo' : DEMO_CUSTOMER_ADDRESS,
     },
     secondaryOrder: {
       orderReference: secondaryOrder.reference,
-      productName: secondaryOrder.productName,
+      productName: en ? 'Cotton cap' : secondaryOrder.productName,
       quantity: secondaryOrder.quantity,
       unitAmountMinor: secondaryOrder.unitAmountMinor,
       deliveryAmountMinor: secondaryOrder.deliveryAmountMinor,
       totalAmountMinor: secondaryTotalAmountMinor,
       formattedTotal: formatMoneyMinor(secondaryTotalAmountMinor, market),
-      orderStateLabel: secondaryOrder.orderStateLabel,
-      paymentLabel: DEMO_PAYMENT_LABEL,
-      timeline: secondaryOrder.timeline,
+      orderStateLabel: en ? 'Preparing' : secondaryOrder.orderStateLabel,
+      paymentLabel: en ? 'Cash on delivery' : DEMO_PAYMENT_LABEL,
+      timeline: en ? [{ label: 'Accepted', time: '10:12' }, { label: 'Preparing', time: '10:18' }] : secondaryOrder.timeline,
     },
   };
 }

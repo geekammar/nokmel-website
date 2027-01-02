@@ -6,6 +6,8 @@ import {
 import { getPageDefinition, type CmsPageKey } from '@/content/cms/registry';
 import type { EffectiveSeo } from '@/content/cms/seo';
 import { isPublicIndexingEnabled } from '@/lib/launch-controls';
+import type { Locale } from '@/i18n/config';
+import { isPublicPagePath, publicPath } from '@/i18n/routes';
 import { siteUrl } from '@/lib/site';
 
 /**
@@ -43,6 +45,7 @@ type PageMetadataInput = {
   socialTitle?: string;
   socialDescription?: string;
   socialImage?: SocialImageId;
+  locale?: Locale;
 };
 
 function socialImageUrl(id: SocialImageId | undefined): string {
@@ -56,6 +59,7 @@ export function pageMetadata({
   socialTitle,
   socialDescription,
   socialImage,
+  locale = 'ar',
 }: PageMetadataInput): Metadata {
   const image = getSocialImage(socialImage);
   const effectiveSocialTitle = socialTitle?.trim() || title;
@@ -71,7 +75,7 @@ export function pageMetadata({
       description: effectiveSocialDescription,
       url: `${siteUrl}${path === '/' ? '' : path}`,
       siteName: 'Nokmel',
-      locale: 'ar_AR',
+      locale: locale === 'en' ? 'en_US' : 'ar_AR',
       type: 'website',
       images: [
         {
@@ -91,16 +95,22 @@ export function pageMetadata({
   };
 }
 
-export function pageMetadataForSeo(pageKey: CmsPageKey, seo: EffectiveSeo): Metadata {
+export function pageMetadataForSeo(pageKey: CmsPageKey, seo: EffectiveSeo, locale: Locale = 'ar', translation?: { title: string; intro: string }): Metadata {
   const page = getPageDefinition(pageKey);
+  const path = isPublicPagePath(page.path) ? publicPath(page.path, locale) : page.path;
+  const english = locale === 'en' ? translation : undefined;
   const metadata = pageMetadata({
-    title: seo.title,
-    description: seo.description,
-    path: page.path,
-    socialTitle: seo.socialTitle,
-    socialDescription: seo.socialDescription,
+    title: english ? `${english.title} — Nokmel` : seo.title,
+    description: english ? english.intro : seo.description,
+    path,
+    locale,
+    socialTitle: english ? undefined : seo.socialTitle,
+    socialDescription: english ? undefined : seo.socialDescription,
     socialImage: seo.socialImageId,
   });
+  if (isPublicPagePath(page.path)) {
+    metadata.alternates = { canonical: path, languages: { ar: page.path, en: publicPath(page.path, 'en'), 'x-default': page.path } };
+  }
   // Keep the two trust routes out of indexing until a separate release decision.
   return pageKey === 'data-deletion' || pageKey === 'security'
     ? { ...metadata, robots: { index: false, follow: false } }

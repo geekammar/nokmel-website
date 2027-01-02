@@ -1,3 +1,5 @@
+import { localizedHref } from '@/i18n/public-ui';
+import type { Locale } from '@/i18n/config';
 import { Button } from '@/components/ui/Button';
 import { Container } from '@/components/ui/Container';
 import { Section } from '@/components/ui/Section';
@@ -35,12 +37,13 @@ export function CtaBand({
   title,
   body,
   primary,
-  secondary,
+  secondary, locale = 'ar',
 }: {
   title: string;
   body: string;
   primary: CtaLink;
   secondary?: CtaLink;
+  locale?: Locale;
 }) {
   return (
     <Section
@@ -56,12 +59,12 @@ export function CtaBand({
           <p className="max-w-2xl leading-relaxed text-text-secondary">{body}</p>
         </div>
         <div className="flex flex-wrap items-center gap-4" data-testid="final-cta-actions">
-          <Button href={primary.href} size="lg">
+          <Button href={localizedHref(primary.href, locale)} size="lg">
             {primary.label}
           </Button>
           {secondary ? (
             <a
-              href={secondary.href}
+              href={localizedHref(secondary.href, locale)}
               className="inline-flex min-h-control items-center font-medium text-brand-highlight underline underline-offset-4 hover:underline"
             >
               {secondary.label}
