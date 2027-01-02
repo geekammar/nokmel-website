@@ -2,7 +2,15 @@
 
 import { revalidatePath } from 'next/cache';
 import { ZodError } from 'zod';
-import { getPageDefinition, type CmsPageKey } from '@/content/cms/registry';
+import {
+  DEFAULT_CMS_LOCALE,
+  assertCmsLocale,
+  assertCmsPageKey,
+  getPageDefinition,
+  isLegalCmsPage,
+  type CmsLocale,
+  type CmsPageKey,
+} from '@/content/cms/registry';
 import { adminContentUi } from '@/content/ar/admin-content';
 import { ConfigError } from '@/lib/config-error';
 import {
@@ -26,6 +34,7 @@ import {
   type SaveSeoResult,
 } from '@/lib/cms/service';
 import { getOwnerSession } from '@/lib/owner';
+import { publicPath } from '@/i18n/routes';
 
 /**
  * Owner-only content mutations (W3.2).
@@ -33,6 +42,11 @@ import { getOwnerSession } from '@/lib/owner';
  * Server actions are POST-only and Next.js keeps its server-action origin/CSRF
  * checks enabled. Every action independently re-checks the owner session on
  * the server; the admin layout is not treated as the authorization boundary.
+ * The content locale is also resolved on the server: callers may pass `ar` or
+ * `en`, omitted/legacy inputs keep the Arabic default, and nothing about the
+ * locale, page key or revision is trusted without re-validation.
+ * Legal pages are one shared bilingual document stored under the default
+ * storage locale only; the service rejects independent legal drafts under `en`.
  * Errors are mapped to controlled Arabic messages without SQL/stack details.
  */
 
@@ -109,15 +123,23 @@ function revalidatePaths(paths: string[]): void {
   }
 }
 
-function revalidatePublicPage(pageKey: CmsPageKey): void {
+function revalidatePublicPage(pageKey: CmsPageKey, locale: CmsLocale): void {
   const page = getPageDefinition(pageKey);
-  const paths = [page.path, `/admin/content/${pageKey}`];
-  if (pageKey === 'home') paths.push('/');
-  revalidatePaths(paths);
+  const paths = isLegalCmsPage(pageKey)
+    ? [publicPath(page.path, 'ar'), publicPath(page.path, 'en')]
+    : [publicPath(page.path, locale)];
+  paths.push(`/admin/content/${pageKey}`);
+  revalidatePaths([...new Set(paths)]);
+}
+
+function resolveActionLocale(value: unknown): CmsLocale {
+  if (value === undefined) return DEFAULT_CMS_LOCALE;
+  return assertCmsLocale(value);
 }
 
 export async function saveDraftAction(input: {
   pageKey: string;
+  locale?: string;
   revision: number;
   values: unknown;
   faqItems?: unknown;
@@ -126,8 +148,8 @@ export async function saveDraftAction(input: {
   if (unauthorized) return unauthorized;
   try {
     const data = await savePageDraft({
-      pageKey: input.pageKey,
-      locale: 'ar',
+      pageKey: assertCmsPageKey(input.pageKey),
+      locale: resolveActionLocale(input.locale),
       expectedRevision: input.revision,
       values: input.values,
       faqItems: input.faqItems,
@@ -140,6 +162,7 @@ export async function saveDraftAction(input: {
 
 export async function saveSeoDraftAction(input: {
   pageKey: string;
+  locale?: string;
   revision: number;
   values: unknown;
 }): Promise<ContentActionResult<SaveSeoResult>> {
@@ -147,8 +170,8 @@ export async function saveSeoDraftAction(input: {
   if (unauthorized) return unauthorized;
   try {
     const data = await saveSeoDraft({
-      pageKey: input.pageKey,
-      locale: 'ar',
+      pageKey: assertCmsPageKey(input.pageKey),
+      locale: resolveActionLocale(input.locale),
       expectedRevision: input.revision,
       values: input.values,
     });
@@ -160,14 +183,15 @@ export async function saveSeoDraftAction(input: {
 
 export async function getPublicationReviewAction(input: {
   pageKey: string;
+  locale?: string;
   revision: number;
 }): Promise<ContentActionResult<PublicationReviewResult>> {
   const unauthorized = await ensureOwner();
   if (unauthorized) return unauthorized;
   try {
     const data = await getPublicationReview({
-      pageKey: input.pageKey,
-      locale: 'ar',
+      pageKey: assertCmsPageKey(input.pageKey),
+      locale: resolveActionLocale(input.locale),
       expectedRevision: input.revision,
     });
     return { ok: true, data };
@@ -178,17 +202,20 @@ export async function getPublicationReviewAction(input: {
 
 export async function publishContentAction(input: {
   pageKey: string;
+  locale?: string;
   revision: number;
 }): Promise<ContentActionResult<PublishResult>> {
   const unauthorized = await ensureOwner();
   if (unauthorized) return unauthorized;
   try {
+    const pageKey = assertCmsPageKey(input.pageKey);
+    const locale = resolveActionLocale(input.locale);
     const data = await publishPageContent({
-      pageKey: input.pageKey,
-      locale: 'ar',
+      pageKey,
+      locale,
       expectedRevision: input.revision,
     });
-    revalidatePublicPage(input.pageKey as CmsPageKey);
+    revalidatePublicPage(pageKey, locale);
     return { ok: true, data };
   } catch (error) {
     return mapError('publish', error);
@@ -207,18 +234,21 @@ export type DiscardActionData = {
 
 export async function discardDraftAction(input: {
   pageKey: string;
+  locale?: string;
   revision: number;
 }): Promise<ContentActionResult<DiscardActionData>> {
   const unauthorized = await ensureOwner();
   if (unauthorized) return unauthorized;
   try {
+    const pageKey = assertCmsPageKey(input.pageKey);
+    const locale = resolveActionLocale(input.locale);
     const data = await discardPageDraft({
-      pageKey: input.pageKey,
-      locale: 'ar',
+      pageKey,
+      locale,
       expectedRevision: input.revision,
     });
-    const fresh = await getEditorPageData(input.pageKey, 'ar');
-    revalidatePaths([`/admin/content/${input.pageKey}`]);
+    const fresh = await getEditorPageData(pageKey, locale);
+    revalidatePaths([`/admin/content/${pageKey}`]);
     return {
       ok: true,
       data: {
