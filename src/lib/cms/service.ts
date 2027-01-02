@@ -726,6 +726,7 @@ export async function getPublicationReview(
       draftFaq,
       publishedFaq,
       seo,
+      locale,
       revision,
       publishedRevision: currentPublishedRevision(rows),
       lastPublishedAt: lastPublished(rows, faqRows),
@@ -923,16 +924,39 @@ async function syncFaqDrafts(
   const defaultIds = new Set(defaultFaqItems(locale).map((item) => item.id));
   const existing = new Map(existingRows.map((row) => [row.id, row]));
   const seen = new Set<string>();
-  const insertedIds: string[] = [];
-  const saved: CmsFaqItem[] = [];
+  type PlannedFaqWrite = {
+    id: string;
+    item: { question: string; answer: string; visible: boolean };
+    existingRow: FaqRow | undefined;
+  };
+  const planned: PlannedFaqWrite[] = [];
 
-  for (const [index, item] of items.entries()) {
+  for (const item of items) {
     let id = item.id;
     if (id) {
       if (seen.has(id)) throw new CmsValidationError('معرّف سؤال مكرر.');
       seen.add(id);
       const row = existing.get(id);
-      if (row) {
+      if (!row && !defaultIds.has(id)) {
+        throw new CmsValidationError('معرّف سؤال غير معروف.');
+      }
+      planned.push({ id, item, existingRow: row });
+    } else {
+      id = `faq-${randomUUID()}`;
+      seen.add(id);
+      planned.push({ id, item, existingRow: undefined });
+    }
+  }
+
+  const insertedIds = planned
+    .filter((write) => !write.existingRow)
+    .map((write) => write.id);
+  await assertFaqIdsFreeAcrossLocales(tx, locale, insertedIds);
+
+  try {
+    for (const [index, write] of planned.entries()) {
+      const { id, item, existingRow } = write;
+      if (existingRow) {
         await tx
           .update(faqItems)
           .set({
@@ -944,8 +968,7 @@ async function syncFaqDrafts(
             updatedAt: now,
           })
           .where(eq(faqItems.id, id));
-      } else if (defaultIds.has(id)) {
-        insertedIds.push(id);
+      } else {
         await tx.insert(faqItems).values({
           id,
           locale,
@@ -955,41 +978,33 @@ async function syncFaqDrafts(
           draftVisible: item.visible,
           updatedAt: now,
         });
-      } else {
-        throw new CmsValidationError('معرّف سؤال غير معروف.');
       }
-    } else {
-      id = `faq-${randomUUID()}`;
-      seen.add(id);
-      insertedIds.push(id);
-      await tx.insert(faqItems).values({
-        id,
-        locale,
-        draftQuestion: item.question,
-        draftAnswer: item.answer,
-        draftSortOrder: index,
-        draftVisible: item.visible,
-        updatedAt: now,
-      });
     }
-    saved.push({ id, question: item.question, answer: item.answer, visible: item.visible });
+
+    for (const row of existingRows) {
+      if (seen.has(row.id)) continue;
+      if (row.publishedQuestion !== null) {
+        await tx
+          .update(faqItems)
+          .set({ draftDeleted: true, updatedAt: now })
+          .where(eq(faqItems.id, row.id));
+      } else {
+        await tx.delete(faqItems).where(eq(faqItems.id, row.id));
+      }
+    }
+  } catch (error) {
+    if (postgresErrorCode(error) === '23505') {
+      throw new CmsValidationError('معرّف سؤال مستخدم في لغة أخرى. اختر معرّفًا مختلفًا لكل لغة.');
+    }
+    throw error;
   }
 
-  await assertFaqIdsFreeAcrossLocales(tx, locale, insertedIds);
-
-  for (const row of existingRows) {
-    if (seen.has(row.id)) continue;
-    if (row.publishedQuestion !== null) {
-      await tx
-        .update(faqItems)
-        .set({ draftDeleted: true, updatedAt: now })
-        .where(eq(faqItems.id, row.id));
-    } else {
-      await tx.delete(faqItems).where(eq(faqItems.id, row.id));
-    }
-  }
-
-  return saved;
+  return planned.map(({ id, item }) => ({
+    id,
+    question: item.question,
+    answer: item.answer,
+    visible: item.visible,
+  }));
 }
 
 export async function publishPageContent(

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import {
   DEFAULT_FAQ_ITEMS,
   assertCmsLocale,
+  type CmsLocale,
   composePageContent,
   defaultFaqItems,
   defaultSectionPayloads,
@@ -18,6 +19,7 @@ import {
   savePageDraft,
   saveSeoDraft,
 } from '@/lib/cms/service';
+import { getPublicPageBundle } from '@/lib/cms/public-page';
 import { CmsConflictError, CmsNoDraftError, CmsValidationError } from '@/lib/cms/errors';
 import { getDisposablePostgres, applyMigrations, emptyDatabase } from './helpers';
 
@@ -320,5 +322,176 @@ describe('CMS locale support (WEBSITE-CMS-I18N-01)', () => {
     await expect(
       getPublicationReview({ pageKey: 'home', locale: 'ar', expectedRevision: 0 }, { db: pg.db }),
     ).rejects.toThrow(CmsNoDraftError);
+  });
+});
+
+describe('R1 review fixes (WEBSITE-CMS-I18N-01-R1)', () => {
+  test('R1-01: review SEO is resolved with the requested locale, without phantom changes', async () => {
+    const enEditor = await getEditorPageData('home', 'en', { db: pg.db });
+    if (enEditor.status !== 'ok') throw new Error('unreachable');
+    const englishDefaults = getPageSeoDefaults('home', 'en');
+
+    const unchanged = await saveSeoDraft(
+      {
+        pageKey: 'home',
+        locale: 'en',
+        expectedRevision: enEditor.data.revision,
+        values: {
+          title: englishDefaults.title,
+          description: englishDefaults.description,
+          socialTitle: '',
+          socialDescription: '',
+          socialImage: '',
+        },
+      },
+      { db: pg.db },
+    );
+    const unchangedReview = await getPublicationReview(
+      { pageKey: 'home', locale: 'en', expectedRevision: unchanged.revision },
+      { db: pg.db },
+    );
+    expect(unchangedReview.seo?.changed).toBe(false);
+    expect(unchangedReview.seo?.fields).toEqual([]);
+
+    const changed = await saveSeoDraft(
+      {
+        pageKey: 'home',
+        locale: 'en',
+        expectedRevision: unchanged.revision,
+        values: {
+          title: 'English SEO title',
+          description: 'English SEO description for the home page.',
+          socialTitle: '',
+          socialDescription: '',
+          socialImage: '',
+        },
+      },
+      { db: pg.db },
+    );
+    const changedReview = await getPublicationReview(
+      { pageKey: 'home', locale: 'en', expectedRevision: changed.revision },
+      { db: pg.db },
+    );
+    const titleChange = changedReview.seo?.fields.find((field) => field.key === 'title');
+    const descriptionChange = changedReview.seo?.fields.find((field) => field.key === 'description');
+    expect(titleChange?.before).toBe(englishDefaults.title);
+    expect(titleChange?.after).toBe('English SEO title');
+    expect(descriptionChange?.before).toBe(englishDefaults.description);
+    expect(descriptionChange?.after).toBe('English SEO description for the home page.');
+
+    const enPublished = await publishPageContent(
+      { pageKey: 'home', locale: 'en', expectedRevision: changed.revision },
+      { db: pg.db },
+    );
+    expect(enPublished.publishedAt).toBeTruthy();
+  });
+
+  test('R1-01: review SEO keeps the Arabic defaults for the default locale', async () => {
+    const arEditor = await getEditorPageData('home', 'ar', { db: pg.db });
+    if (arEditor.status !== 'ok') throw new Error('unreachable');
+    const arabicDefaults = getPageSeoDefaults('home', 'ar');
+    const saved = await saveSeoDraft(
+      {
+        pageKey: 'home',
+        locale: 'ar',
+        expectedRevision: arEditor.data.revision,
+        values: {
+          title: 'عنوان SEO عربي',
+          description: 'وصف SEO عربي للصفحة الرئيسية.',
+          socialTitle: '',
+          socialDescription: '',
+          socialImage: '',
+        },
+      },
+      { db: pg.db },
+    );
+    const review = await getPublicationReview(
+      { pageKey: 'home', locale: 'ar', expectedRevision: saved.revision },
+      { db: pg.db },
+    );
+    const titleChange = review.seo?.fields.find((field) => field.key === 'title');
+    expect(titleChange?.before).toBe(arabicDefaults.title);
+    expect(titleChange?.after).toBe('عنوان SEO عربي');
+  });
+
+  test('R1-02: rejects a real cross-locale FAQ id collision and leaves state intact', async () => {
+    await pg.pool.query(
+      "insert into faq_items (id, locale, draft_question, draft_answer, draft_sort_order, draft_visible) values ('faq-default-en-1', 'ar', 'سؤال عربي مزروع', 'جواب مزروع', 0, true)",
+    );
+
+    await expect(
+      savePageDraft(
+        {
+          pageKey: 'home',
+          locale: 'en',
+          expectedRevision: 0,
+          values: homeValues('en'),
+          faqItems: defaultFaqItems('en'),
+        },
+        { db: pg.db },
+      ),
+    ).rejects.toThrow(CmsValidationError);
+
+    const editor = await getEditorPageData('home', 'en', { db: pg.db });
+    expect(editor).toMatchObject({ status: 'ok' });
+    if (editor.status !== 'ok') throw new Error('unreachable');
+    expect(editor.data.revision).toBe(0);
+    expect(editor.data.hasDraft).toBe(false);
+    expect(editor.data.faqItems).toEqual(defaultFaqItems('en'));
+
+    const sections = await pg.pool.query(
+      "select count(*)::int as count from content_sections where page_key = 'home' and locale = 'en'",
+    );
+    expect(sections.rows[0].count).toBe(0);
+
+    const faqRows = await pg.pool.query('select id, locale, draft_question from faq_items');
+    expect(faqRows.rows).toEqual([
+      { id: 'faq-default-en-1', locale: 'ar', draft_question: 'سؤال عربي مزروع' },
+    ]);
+  });
+
+  test('R1-03: the public legal bundle returns the same approved document for ar and en', async () => {
+    const values = extractPageValues('privacy', composePageContent('privacy', defaultSectionPayloads('privacy')));
+    (values.publication as Record<string, unknown>).approved = true;
+    (values.publication as Record<string, unknown>).effectiveDate = '2025-01-01';
+    (values.publication as Record<string, unknown>).responsibleParty = 'Nokmel';
+    const saved = await savePageDraft(
+      { pageKey: 'privacy', locale: 'ar', expectedRevision: 0, values },
+      { db: pg.db },
+    );
+    await publishPageContent(
+      { pageKey: 'privacy', locale: 'ar', expectedRevision: saved.revision },
+      { db: pg.db },
+    );
+
+    const arabic = await getPublicPageBundle('privacy', 'ar', { db: pg.db });
+    const english = await getPublicPageBundle('privacy', 'en', { db: pg.db });
+    expect(english.content).toEqual(arabic.content);
+    expect(english.seo).toEqual(arabic.seo);
+    expect(arabic.content.publication.approved).toBe(true);
+    expect(arabic.content.publication.effectiveDate).toBe('2025-01-01');
+    expect(arabic.content.page.sections.length).toBeGreaterThan(0);
+    expect(arabic.content.en.sections.length).toBeGreaterThan(0);
+  });
+
+  test('R1-03: unsupported public locales and independent English legal publication stay rejected', async () => {
+    expect(() => getPublicPageBundle('home', 'fr' as CmsLocale, { db: pg.db })).toThrow(CmsValidationError);
+    await expect(
+      savePageDraft(
+        {
+          pageKey: 'privacy',
+          locale: 'en',
+          expectedRevision: 0,
+          values: extractPageValues('privacy', composePageContent('privacy', defaultSectionPayloads('privacy'))),
+        },
+        { db: pg.db },
+      ),
+    ).rejects.toThrow(CmsValidationError);
+    await expect(
+      publishPageContent({ pageKey: 'terms', locale: 'en', expectedRevision: 0 }, { db: pg.db }),
+    ).rejects.toThrow(CmsValidationError);
+    await expect(getEditorPageData('security', 'en', { db: pg.db })).resolves.toMatchObject({
+      status: 'invalid',
+    });
   });
 });
